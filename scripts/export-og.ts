@@ -1,5 +1,6 @@
 /**
- * 共有用の画像を public/ に書き出す: og.png(1200×630)・favicon.svg・apple-touch-icon.png。
+ * 共有用の画像とアプリのアイコンを public/ に書き出す:
+ * og.png(1200×630)・favicon.svg・apple-touch-icon.png・icon-192/512.png・icon-maskable-512.png。
  * 盤は dist/index.html の 3D 表示をそのまま撮るので、先に npm run build が必要。
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -54,7 +55,8 @@ await page.addStyleTag({
   #app > :not(#stage), #status, #view-tools, #btn-lang { display: none !important; }
   #stage { position: fixed !important; inset: 0; width: auto !important; height: auto !important;
     background: radial-gradient(circle at 68% 42%, #2f8a88, ${COLORS.ground} 58%) !important; }
-  #board { position: absolute !important; inset: auto !important; left: 470px !important; top: 8px !important;
+  #board canvas { mask-image: none !important; }
+  #board { padding: 0 !important; position: absolute !important; inset: auto !important; left: 470px !important; top: 8px !important;
     width: 700px !important; height: 614px !important; }
   #og { position: fixed; left: 64px; top: 0; height: 630px; display: flex; flex-direction: column; justify-content: center; color: #fff; }
   #og b { font: 700 104px/0.92 'Chakra Petch'; letter-spacing: -0.01em; }
@@ -71,11 +73,22 @@ await page.evaluate('document.fonts.ready');
 await page.waitForTimeout(1200);
 await page.screenshot({ path: 'public/og.png' });
 
-const icon = await browser.newPage({ viewport: { width: 180, height: 180 } });
-await icon.setContent(
-  `<body style="margin:0;background:${COLORS.ground};display:grid;place-items:center;height:180px">${favicon.replace('<svg ', '<svg width="156" height="156" ')}`,
-);
-await icon.screenshot({ path: 'public/apple-touch-icon.png' });
+/** scale: アイコンに占める六角形の幅。maskable は端末が丸く切り抜くので、中央 80% の円に収める */
+const ICONS: [file: string, size: number, scale: number, background: string | null][] = [
+  ['apple-touch-icon.png', 180, 0.86, COLORS.ground],
+  ['icon-192.png', 192, 1, null],
+  ['icon-512.png', 512, 1, null],
+  ['icon-maskable-512.png', 512, 0.76, COLORS.ground],
+];
+for (const [file, size, scale, background] of ICONS) {
+  const icon = await browser.newPage({ viewport: { width: size, height: size } });
+  const px = Math.round(size * scale);
+  await icon.setContent(
+    `<body style="margin:0;background:${background ?? 'transparent'};display:grid;place-items:center;height:${size}px">${favicon.replace('<svg ', `<svg width="${px}" height="${px}" `)}`,
+  );
+  await icon.screenshot({ path: `public/${file}`, omitBackground: !background });
+  await icon.close();
+}
 await browser.close();
-for (const f of ['og.png', 'apple-touch-icon.png', 'favicon.svg'])
+for (const f of ['og.png', 'favicon.svg', ...ICONS.map(([f]) => f)])
   console.log(f, readFileSync(`public/${f}`).length, 'bytes');
