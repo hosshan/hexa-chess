@@ -49,6 +49,7 @@ export class Board3D implements BoardView {
     full: prism(0.93, 0.02),
     dot: prism(0.27, 0.05, 0.24),
     ring: new THREE.RingGeometry(0.74, 0.92, 6, 1, 0).rotateX(-Math.PI / 2),
+    small: new THREE.RingGeometry(0.43, 0.51, 6, 1, 0).rotateX(-Math.PI / 2),
     thin: new THREE.RingGeometry(0.84, 0.92, 6, 1, 0).rotateX(-Math.PI / 2),
   };
   private markMat = {
@@ -408,10 +409,11 @@ export class Board3D implements BoardView {
       m.position.y = y;
       this.marks.add(m);
     };
-    const { full, dot, ring, thin } = this.markGeo;
+    const { full, dot, ring, small, thin } = this.markGeo;
     const mat = this.markMat;
     for (const c of s.last ?? []) put(c, thin, mat.last, 0.012);
     for (const c of s.hint ?? []) put(c, ring, mat.select, 0.016);
+    for (const t of s.threats) put(t.cell, t.own ? ring : small, mat.danger, t.own ? 0.018 : 0.014);
     put(s.check, ring, mat.danger, 0.02);
     put(s.selected, full, mat.select, 0.005);
     for (const t of s.targets) put(t.cell, t.capture ? ring : dot, mat.select, t.capture ? 0.024 : 0.03);

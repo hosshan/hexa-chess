@@ -146,7 +146,11 @@ button.tool {
   background: var(--deep);
   color: #e4f3ef;
 }
-button.tool:hover {
+button.tool[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+button.tool:hover:not([aria-pressed="true"]) {
   background: #0a3034;
 }
 :focus-visible {
@@ -442,6 +446,13 @@ dialog .actions {
   .setup #view-tools {
     display: none;
   }
+  #view-tools {
+    gap: 5px;
+  }
+  .tool {
+    padding-inline: 9px;
+    font-size: 14px;
+  }
   #status {
     top: 8px;
     font-size: 16px;
@@ -539,4 +550,9 @@ dialog .actions {
 .side .taken:empty ~ *,
 .side:has(.taken:empty) strong {
   grid-row: span 2;
+}
+
+.setup #btn-threats,
+.setup #btn-flip {
+  display: none;
 }

@@ -11,7 +11,10 @@ export const STYLES: Record<string, Weights> = {
   guardian: { ...BALANCED, attack: 3, shelter: 18, mobility: 2, value: [0, 115, 400, 330, 550, 1050, 0] },
   /** ポーンを前に出したがる */
   pusher: { ...BALANCED, pawnAdvance: 14, center: 2 },
-  /** 駒の価値を自己対戦の回帰に寄せた比較用 */
+  /**
+   * 駒の価値を自己対戦の回帰に寄せたもの。画面の AI はこれを使う。
+   * balanced の値は、過去の検証をシードから再現できるよう変えない。
+   */
   revalued: { ...BALANCED, value: [0, 100, 330, 280, 620, 1100, 0] },
   /** 駒の損得しか見ない初心者 */
   greedy: { ...BALANCED, attack: 0, shelter: 0, mobility: 0, center: 1, pawnAdvance: 2 },
@@ -63,5 +66,5 @@ export function chooseMove(pos: Position, level: Level, searcher: Searcher, rand
   }
   // 序盤は毎回同じ展開にならないよう選択の幅を広げる
   const margin = pos.ply < 8 ? Math.max(level.margin, 15) : level.margin;
-  return searcher.search(pos, { ...level.limits, margin, random }).move;
+  return searcher.search(pos, { ...level.limits, margin, random, weights: STYLES.revalued! }).move;
 }

@@ -23,8 +23,16 @@ it('RULES.md の初期配置が実装と一致する', () => {
   }
 });
 
-it('RULES.md の昇格マスが実装と一致する', () => {
-  const list = text.match(/最も奥のマス\(白なら ([^)]+)\)/)![1]!;
-  const promo = [...compile(OFFICIAL).promo[0]].flatMap((x, c) => (x ? [cellName(c)] : []));
-  expect(cells(list)).toEqual(promo.sort());
+it('RULES.md の昇格マスとポーンの取り方の例が実装と一致する', () => {
+  const list = text.match(/最も奥のマス\(白なら ([^。]+)。黒なら ([^)]+)\)/)!;
+  const c = compile(OFFICIAL);
+  for (const color of [0, 1] as const) {
+    const promo = [...c.promo[color]].flatMap((x, i) => (x ? [cellName(i)] : []));
+    expect(cells(list[color + 1]!)).toEqual(promo.sort());
+  }
+  const ex = text.match(/白の `(\w+)` なら `(\w+)` と `(\w+)`、黒の `(\w+)` なら `(\w+)` と `(\w+)`/)!;
+  for (const color of [0, 1] as const) {
+    const [from, a, b] = ex.slice(1 + color * 3, 4 + color * 3);
+    expect(c.pawnCap[color].map((t) => cellName(t[parseCell(from!)]!)).sort()).toEqual([a, b].sort());
+  }
 });

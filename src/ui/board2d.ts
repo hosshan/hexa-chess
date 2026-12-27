@@ -137,6 +137,7 @@ export class Board2D implements BoardView {
     const line = (color: string, w = 3) => ({ fill: 'none', stroke: color, 'stroke-width': w });
     for (const c of s.last ?? []) mark(c, 0.88, line(COLORS.select, 2.5));
     for (const c of s.hint ?? []) mark(c, 0.84, { ...line(COLORS.select, 5), 'stroke-dasharray': '7 4' });
+    for (const t of s.threats) mark(t.cell, t.own ? 0.84 : 0.5, line(COLORS.danger, t.own ? 4 : 1.8));
     mark(s.check, 0.84, line(COLORS.danger, 5));
     mark(s.selected, 0.97, { fill: COLORS.select });
     for (const t of s.targets)

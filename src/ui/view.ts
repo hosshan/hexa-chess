@@ -11,6 +11,8 @@ export interface BoardState {
   hint: [number, number] | null;
   /** 王手されているキングのマス。なければ -1 */
   check: number;
+  /** 相手の利き。own は自分の駒が取られうるマス */
+  threats: { cell: number; own: boolean }[];
   /** キーボード操作のカーソル。非表示なら -1 */
   cursor: number;
 }

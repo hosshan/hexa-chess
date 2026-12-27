@@ -105,6 +105,21 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
     await p.click('#result-new');
     assert(await p.isVisible('#setup'));
   },
+  相手の利きを表示できる: async (p) => {
+    await p.check('#mode-local', { force: true });
+    await p.click('#btn-start');
+    await p.click('#btn-view');
+    const red = () => p.locator('.board2d polygon[stroke="#ff5a43"]').count();
+    assert.equal(await red(), 0);
+    await p.click('#btn-threats');
+    assert((await red()) > 5);
+    if (shots) await p.screenshot({ path: `${shots}/threats2d.png` });
+    await p.click('#btn-view');
+    if (shots) {
+      await p.waitForTimeout(400);
+      await p.screenshot({ path: `${shots}/threats3d.png` });
+    }
+  },
   '3Dの盤をクリックして指せる': async (p) => {
     await p.check('#mode-local', { force: true });
     await p.click('#btn-start');

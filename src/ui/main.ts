@@ -1,7 +1,7 @@
 import './style.css';
-import { LEVELS } from '../ai/players.ts';
+import { LEVELS, STYLES } from '../ai/players.ts';
 import { iconSvg } from '../art/icons.ts';
-import { cellName, parseCell, Q, R, step } from '../core/board.ts';
+import { CELL_COUNT, cellName, parseCell, Q, R, step } from '../core/board.ts';
 import {
   type Color,
   findMove,
@@ -66,6 +66,7 @@ let selected = -1;
 let cursor = -1;
 let hint: [number, number] | null = null;
 let hinting = false;
+let showThreats = store.get('threats') === true;
 let resultShown = false;
 let view: BoardView;
 let mode3d = true;
@@ -82,6 +83,15 @@ function draw(anim?: AnimatedMove) {
   const seen = new Map<number, boolean>();
   if (selected >= 0)
     for (const m of legalFrom(selected)) seen.set(moveTo(m), pos.board[moveTo(m)] !== 0 || m >> 17 === 2);
+  // 相手の利き。AI戦では自分から見た相手、2人対戦では手番側から見た相手
+  const me = game.config.mode === 'ai' ? game.human : pos.turn;
+  const threats: { cell: number; own: boolean }[] = [];
+  if (showThreats && playing && !game.end())
+    for (let c = 0; c < CELL_COUNT; c++) {
+      const p = pos.board[c]!;
+      const own = p !== 0 && p >> 3 === me;
+      if ((own || !p) && pos.attacked(c, (me ^ 1) as Color)) threats.push({ cell: c, own });
+    }
   view.update(
     {
       board: pos.board,
@@ -90,6 +100,7 @@ function draw(anim?: AnimatedMove) {
       targets: [...seen].map(([cell, capture]) => ({ cell, capture })),
       last: last === undefined ? null : [moveFrom(last), moveTo(last)],
       hint,
+      threats,
       check: pos.inCheck() ? pos.kings[pos.turn] : -1,
       cursor,
     },
@@ -140,7 +151,7 @@ function drawPanel() {
   }
   if (!playing) return;
   const bottom: Color = flipped ? 1 : 0;
-  const worth = [0, 1, 4, 3.3, 5.5, 10.5];
+  const worth = STYLES.revalued!.value.map((v) => v / 100);
   const taken = ([0, 1] as Color[]).map((c) => game.captured(c));
   const sum = taken.map((t) => t.reduce((a, x) => a + worth[x]!, 0));
   for (const [id, c] of [
@@ -408,6 +419,14 @@ function wire() {
     flipped = !flipped;
     draw();
   };
+  const syncThreats = () => $('btn-threats').setAttribute('aria-pressed', String(showThreats));
+  $('btn-threats').onclick = () => {
+    showThreats = !showThreats;
+    store.set('threats', showThreats);
+    syncThreats();
+    draw();
+  };
+  syncThreats();
   $('btn-rules').onclick = () => {
     if (!$('rules-body').childElementCount) renderRules($('rules-body'));
     dialog('dlg-rules').showModal();
