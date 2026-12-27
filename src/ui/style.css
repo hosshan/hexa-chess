@@ -9,6 +9,7 @@
   --yellow: #fff25f;
   --danger: #c93420;
   --cut: 12px;
+  --safe-top: env(safe-area-inset-top, 0px);
   --chamfer: polygon(
     var(--cut) 0,
     calc(100% - var(--cut)) 0,
@@ -56,16 +57,29 @@ p {
   height: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 380px);
+  /* ホーム画面から開くと画面の端まで使うので、ノッチの分を避ける */
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 }
 #stage {
   position: relative;
   background: radial-gradient(circle at 42% 30%, #2f8a88, var(--ground) 62%);
 }
 #board {
+  --top: 52px;
+  --bottom: 64px;
   position: absolute;
-  inset: 52px 0 64px;
+  inset: 0;
+  /* 3D はこの余白の裏まで描き、盤を余白の内側に収める */
+  padding: calc(var(--top) + var(--safe-top)) 0 calc(var(--bottom) + env(safe-area-inset-bottom, 0px));
 }
 #board canvas {
+  position: absolute;
+  inset: 0;
+  /* 拡大した盤がヘッダーの文字に重ならないよう、直線で切らずにぼかす */
+  mask-image: linear-gradient(
+    transparent calc(var(--safe-top) + var(--top) * 0.8),
+    #000 calc(var(--safe-top) + var(--top))
+  );
   display: block;
   touch-action: none;
   outline-offset: -4px;
@@ -95,7 +109,8 @@ p {
 }
 #status {
   position: absolute;
-  top: 12px;
+  pointer-events: none;
+  top: calc(16px + var(--safe-top));
   left: 110px;
   right: 110px;
   text-align: center;
@@ -105,8 +120,8 @@ p {
 }
 #btn-lang {
   position: absolute;
-  top: 6px;
-  right: 10px;
+  top: calc(12px + var(--safe-top));
+  right: 12px;
   z-index: 1;
   min-height: 40px;
   padding-inline: 14px;
@@ -117,7 +132,7 @@ p {
 }
 #view-tools {
   position: absolute;
-  bottom: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   left: 0;
   right: 0;
   display: flex;
@@ -172,6 +187,7 @@ button.tool:hover:not([aria-pressed="true"]) {
 
 #panel {
   background: var(--slab);
+  padding: var(--safe-top) 0 env(safe-area-inset-bottom, 0px);
   overflow: auto;
   display: grid;
 }
@@ -447,13 +463,16 @@ dialog .actions {
     grid-template-rows: minmax(0, 1fr) auto;
   }
   #app.setup {
-    grid-template-rows: minmax(190px, 1fr) auto;
+    grid-template-rows: minmax(calc(200px + var(--safe-top)), 1fr) auto;
   }
   #board {
-    inset: 40px 0 58px;
+    --top: 52px;
+    --bottom: 58px;
+    padding-bottom: var(--bottom);
   }
   .setup #board {
-    inset: 34px 0 0;
+    --top: 28px;
+    --bottom: 6px;
   }
   .setup #view-tools {
     display: none;
@@ -466,7 +485,7 @@ dialog .actions {
     font-size: 14px;
   }
   #status {
-    top: 8px;
+    top: calc(17px + var(--safe-top));
     left: 14px;
     text-align: left;
     font-size: 16px;
@@ -475,10 +494,14 @@ dialog .actions {
     display: none;
   }
   #btn-lang {
-    top: 2px;
-    right: 6px;
+    top: calc(10px + var(--safe-top));
+    right: 10px;
+  }
+  #view-tools {
+    bottom: 12px;
   }
   #panel {
+    padding: 0;
     max-height: 72dvh;
   }
   #setup {

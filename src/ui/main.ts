@@ -554,5 +554,21 @@ function boot(data?: Record<string, unknown>) {
     },
   };
 }
+/**
+ * オフラインでも遊べるようにする。普通のサイトとして開いたときだけ登録する。
+ * アーティファクトは iframe の中で動き、Service Worker を使えない。
+ */
+function registerOffline() {
+  try {
+    if (window.top !== window || !isSecureContext || !location.protocol.startsWith('http')) return;
+    // 開発サーバーでは古い画面が残ると紛らわしいので使わない
+    if (import.meta.env.DEV) return;
+    navigator.serviceWorker?.register('./sw.js').catch(() => {});
+  } catch {
+    /* 使えなくても遊べる */
+  }
+}
+
+registerOffline();
 if (hot?.ready) hot.ready(boot);
 else boot(hot?.data);

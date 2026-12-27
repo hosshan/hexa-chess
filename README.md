@@ -12,6 +12,7 @@ Chess on a hexagonal board of 91 cells, played in your browser. Play the AI at f
 
 - AI と対戦(4 段階)、同じ端末で 2 人対戦、AI 同士の観戦
 - 3D / 2D の切り替え、待った、ヒント、棋譜、途中からの再開
+- ホーム画面に追加してアプリのように開ける。一度開けばオフラインでも遊べる(PWA)
 - ルール: [docs/rules/RULES.md](docs/rules/RULES.md)
 
 ## 動かす

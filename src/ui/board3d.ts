@@ -38,6 +38,8 @@ export class Board3D implements BoardView {
   private dirty = true;
   private frame = 0;
   private attract = false;
+  /** 対局していない(設定画面の背景) */
+  private idle = false;
   private flipped = false;
   private targets = new Set<number>();
   private ro: ResizeObserver;
@@ -223,25 +225,33 @@ export class Board3D implements BoardView {
   /** 盤全体と駒の頭がちょうど収まる距離と、上下中央に置くためのずらし量を求める */
   private fit() {
     const { clientWidth: w, clientHeight: h } = this.host;
+    // 描画は host 全体に広げ、盤は余白(ヘッダーやボタンの分)を除いた範囲に収める
+    const css = getComputedStyle(this.host);
+    const top = Number.parseFloat(css.paddingTop) || 0;
+    const ih = Math.max(1, h - top - (Number.parseFloat(css.paddingBottom) || 0));
     // 縦長の画面では真上に近づけて、盤を大きく見せる
-    this.polar = THREE.MathUtils.clamp(THREE.MathUtils.mapLinear(w / h, 0.75, 1.15, 0.42, 0.7), 0.42, 0.7);
+    this.polar = THREE.MathUtils.clamp(THREE.MathUtils.mapLinear(w / ih, 0.75, 1.15, 0.42, 0.7), 0.42, 0.7);
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i < 6; i++) {
       const a = (i * Math.PI) / 3;
       pts.push(new THREE.Vector3(10.75 * Math.sin(a), -0.6, 10.75 * Math.cos(a)));
       pts.push(new THREE.Vector3(9.3 * Math.sin(a), 1.7, 9.3 * Math.cos(a)));
     }
+    // 自動で回る間は、どの向きでも収まるようにする(六角形なので 60 度分を見れば足りる)
+    const turns = this.idle ? [0, 10, 20, 30, 40, 50].map((a) => (a * Math.PI) / 180) : [0];
     const cam = this.camera.clone();
     cam.clearViewOffset();
     const measure = (d: number) => {
-      cam.position.setFromSphericalCoords(d, this.polar, 0);
-      cam.lookAt(0, 0, 0);
-      cam.updateMatrixWorld();
-      const v = pts.map((p) => p.clone().project(cam));
+      const v = turns.flatMap((a) => {
+        cam.position.setFromSphericalCoords(d, this.polar, a);
+        cam.lookAt(0, 0, 0);
+        cam.updateMatrixWorld();
+        return pts.map((p) => p.clone().project(cam));
+      });
       const xs = v.map((p) => Math.abs(p.x));
       const ys = v.map((p) => p.y);
       const [lo, hi] = [Math.min(...ys), Math.max(...ys)];
-      return { ok: Math.max(...xs) < 0.97 && (hi - lo) / 2 < 0.97, mid: (hi + lo) / 2 };
+      return { ok: Math.max(...xs) < 0.97 && (hi - lo) / 2 < (0.97 * ih) / h, mid: (hi + lo) / 2 };
     };
     let lo = 10;
     let hi = 110;
@@ -251,7 +261,7 @@ export class Board3D implements BoardView {
       else lo = d;
     }
     this.distance = hi;
-    this.camera.setViewOffset(w, h, 0, (-measure(hi).mid * h) / 2, w, h);
+    this.camera.setViewOffset(w, h, 0, ((1 - measure(hi).mid) * h) / 2 - (top + ih / 2), w, h);
     this.controls.minDistance = hi * 0.45;
     this.controls.maxDistance = hi * 1.25;
   }
@@ -283,13 +293,13 @@ export class Board3D implements BoardView {
   }
 
   setAttract(on: boolean) {
-    const spin = on && !reducedMotion();
-    if (this.attract && !spin) {
-      this.attract = this.controls.autoRotate = false;
-      this.resetCamera();
-    }
-    this.attract = this.controls.autoRotate = spin;
-    this.dirty = true;
+    // 設定画面の盤は飾りなので、指でなぞっても傾けたり拡大したりしない
+    this.controls.enabled = !on;
+    this.attract = this.controls.autoRotate = on && !reducedMotion();
+    if (this.idle === on) return;
+    this.idle = on;
+    this.fit();
+    this.resetCamera();
   }
 
   dispose() {

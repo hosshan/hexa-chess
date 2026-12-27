@@ -24,3 +24,17 @@ it('アイコンのファイルがある', () => {
   expect(hrefs).toHaveLength(2);
   for (const f of hrefs) expect(existsSync(`public/${f}`), f).toBe(true);
 });
+it('アプリの設定とアイコンが、宣言どおりに置かれている', () => {
+  expect(html).toContain('rel="manifest" href="./manifest.webmanifest"');
+  const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
+  expect([m.name, m.display, m.start_url]).toEqual(['Hexa Chess', 'standalone', './']);
+  expect(new URL(SITE).pathname).toBe(m.id);
+  for (const i of m.icons) {
+    const png = readFileSync(`public/${i.src}`);
+    expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, i.src).toBe(i.sizes);
+  }
+  expect(m.icons.some((i: { purpose?: string }) => i.purpose === 'maskable')).toBe(true);
+  // 1 つでも欠けると Service Worker の登録全体が失敗する
+  const files = readFileSync('public/sw.js', 'utf8').match(/const FILES = \[([^\]]+)\]/)![1]!;
+  for (const [, f] of files.matchAll(/'\.\/([^']+)'/g)) expect(existsSync(`public/${f}`), f).toBe(true);
+});

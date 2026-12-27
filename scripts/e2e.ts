@@ -4,8 +4,11 @@
  * Playwright はグローバルに入っているものを使う(CI では npm i --no-save playwright で入れる)。
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
+import type { AddressInfo } from 'node:net';
+import { extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { moveFrom, moveId, movePromo, PAWN, Position, typeOf } from '../src/core/position.ts';
 import { rng } from '../src/core/random.ts';
@@ -202,6 +205,74 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
     await p.click('#btn-lang');
     assert.equal(await p.evaluate('location.search'), '');
     assert.equal(await lang(), 'ja');
+  },
+  '設定画面の盤は指で動かず、描画がヘッダーの下で切れない': async (p) => {
+    await p.setViewportSize({ width: 380, height: 640 });
+    const f6 = () =>
+      p.evaluate("JSON.stringify(['a1', 'f11', 'l6'].map((c) => __hexa.screen(c).map(Math.round)))");
+    const before = await f6();
+    await p.mouse.move(150, 90);
+    await p.mouse.down();
+    await p.mouse.move(280, 160, { steps: 4 });
+    await p.mouse.up();
+    await p.mouse.wheel(0, -500);
+    assert.equal(await f6(), before);
+    const rects = () =>
+      p.evaluate(`['#stage', '#board canvas'].map((s) => {
+        const r = document.querySelector(s).getBoundingClientRect();
+        return [r.left, r.top, r.right, r.bottom].map(Math.round).join();
+      })`);
+    const same = async () => new Set(await rects()).size === 1;
+    await until('設定画面の描画範囲', same, 3000);
+    await p.click('#btn-start');
+    await until('対局中の描画範囲', same, 3000);
+    // 盤の奥の角が、手番の表示より下にある
+    const [, y] = await p.evaluate("__hexa.screen('f11')");
+    assert(y > (await p.evaluate("document.querySelector('#status').getBoundingClientRect().bottom")));
+  },
+  'ホーム画面のアプリとして、オフラインでも遊べる': async (p) => {
+    const types: Record<string, string> = {
+      '.html': 'text/html',
+      '.js': 'text/javascript',
+      '.webmanifest': 'application/manifest+json',
+      '.svg': 'image/svg+xml',
+      '.png': 'image/png',
+    };
+    let down = false;
+    // GitHub Pages と同じく /hexa-chess/ の下に置く
+    const server = createServer((q, s) => {
+      const path = new URL(q.url!, 'http://x').pathname.replace('/hexa-chess/', '') || 'index.html';
+      try {
+        if (down) throw new Error('停止中');
+        const body = readFileSync(join('dist', path));
+        s.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(body);
+      } catch {
+        s.writeHead(down ? 503 : 404).end();
+      }
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    try {
+      const home = `http://127.0.0.1:${(server.address() as AddressInfo).port}/hexa-chess/`;
+      // ローカルのサーバーへの通信だけ許す
+      await p.unroute(/^https?:/);
+      await p.route(/^https:/, (r: Page) => r.abort());
+      await p.goto(home);
+      await p.evaluate('navigator.serviceWorker.ready.then(() => {})');
+      await until('有効化', () => p.evaluate('!!navigator.serviceWorker.controller'));
+      down = true;
+      await p.goto(`${home}?lang=ja`);
+      assert.equal(await p.title(), 'ヘキサチェス', '障害中は保存した版を使う');
+      await p.context().setOffline(true);
+      await p.reload();
+      await p.waitForFunction('window.__hexa');
+      await p.click('#btn-start');
+      await click(p, 'e4');
+      await click(p, 'e5');
+      await until('オフラインでのAIの返事', async () => (await state(p)).moves.length === 2);
+    } finally {
+      server.close();
+      server.closeAllConnections();
+    }
   },
   幅360pxでも横にはみ出さない: async (p) => {
     await p.setViewportSize({ width: 360, height: 700 });
