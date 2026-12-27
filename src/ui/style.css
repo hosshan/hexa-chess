@@ -32,7 +32,11 @@ body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
-  font: 16px / 1.6 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+  font:
+    16px / 1.6 "Zen Kaku Gothic New",
+    "Hiragino Kaku Gothic ProN",
+    "Noto Sans JP",
+    sans-serif;
   overflow: hidden;
 }
 [hidden] {
@@ -83,7 +87,9 @@ p {
 }
 .board2d .labels text {
   fill: #bfe4de;
-  font: 700 11px 'Chakra Petch', sans-serif;
+  font:
+    700 11px "Chakra Petch",
+    sans-serif;
   text-anchor: middle;
   dominant-baseline: central;
 }
@@ -265,7 +271,9 @@ legend {
   flex-wrap: wrap;
   align-items: center;
   min-height: 20px;
-  font: 700 14px / 1 'Chakra Petch', sans-serif;
+  font:
+    700 14px / 1 "Chakra Petch",
+    sans-serif;
 }
 .side .taken svg {
   width: 20px;
@@ -283,7 +291,10 @@ legend {
   align-content: start;
   display: grid;
   grid-template-columns: 2.6em minmax(0, 1fr) minmax(0, 1fr);
-  font: 600 15px / 1.9 'Chakra Petch', 'Zen Kaku Gothic New', sans-serif;
+  font:
+    600 15px / 1.9 "Chakra Petch",
+    "Zen Kaku Gothic New",
+    sans-serif;
 }
 #moves li {
   display: contents;
@@ -299,7 +310,9 @@ legend {
 }
 #moves .empty {
   grid-column: 1 / -1;
-  font: 400 15px / 1.6 'Zen Kaku Gothic New', sans-serif;
+  font:
+    400 15px / 1.6 "Zen Kaku Gothic New",
+    sans-serif;
   color: var(--soft);
 }
 .grid-actions {
@@ -499,6 +512,9 @@ dialog .actions {
   .grid-actions #btn-reset,
   .grid-actions #btn-new {
     grid-column: span 3;
+  }
+  #moves .now {
+    margin-inline: 0;
   }
   #moves .empty {
     white-space: normal;

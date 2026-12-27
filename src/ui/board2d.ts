@@ -49,11 +49,20 @@ export class Board2D implements BoardView {
   private flipped = false;
 
   constructor(host: HTMLElement, onCell: CellHandler) {
-    this.svg = el('svg', { viewBox: '-255 -255 510 510', class: 'board2d', role: 'img', 'aria-label': '六角形の盤' });
+    this.svg = el('svg', {
+      viewBox: '-219 -252 438 504',
+      class: 'board2d',
+      role: 'img',
+      'aria-label': '六角形の盤',
+    });
     el('polygon', { points: frame, fill: COLORS.frame }, this.svg);
     const cells = el('g', {}, this.svg);
     for (let c = 0; c < CELL_COUNT; c++) {
-      const p = el('polygon', { points: hexPoints(S * 0.975), fill: COLORS.cells[cellColor(c)]!, 'data-cell': cellName(c) }, cells);
+      const p = el(
+        'polygon',
+        { points: hexPoints(S * 0.975), fill: COLORS.cells[cellColor(c)]!, 'data-cell': cellName(c) },
+        cells,
+      );
       this.cells.push(p);
     }
     this.marks = el('g', { 'pointer-events': 'none' }, this.svg);
@@ -112,7 +121,11 @@ export class Board2D implements BoardView {
       }
       if (code && !this.at.has(c)) {
         const g = el('g', { class: 'piece' }, this.pieces);
-        const inner = el('g', { transform: `translate(${-S * 0.76} ${-S * 0.8}) scale(${(S * 1.52) / 48})` }, g);
+        const inner = el(
+          'g',
+          { transform: `translate(${-S * 0.76} ${-S * 0.8}) scale(${(S * 1.52) / 48})` },
+          g,
+        );
         inner.innerHTML = iconInner((code & 7) as PieceType, (code >> 3) as 0 | 1);
         this.place(g, c);
         this.at.set(c, { g, code });
@@ -122,11 +135,16 @@ export class Board2D implements BoardView {
     const mark = (cell: number, r: number, attrs: Record<string, string | number>) =>
       cell >= 0 && this.place(el('polygon', { points: hexPoints(S * r), ...attrs }, this.marks), cell);
     const line = (color: string, w = 3) => ({ fill: 'none', stroke: color, 'stroke-width': w });
-    for (const c of s.last ?? []) mark(c, 0.88, line('#ffffff', 2.5));
+    for (const c of s.last ?? []) mark(c, 0.88, line(COLORS.select, 2.5));
     for (const c of s.hint ?? []) mark(c, 0.84, { ...line(COLORS.select, 5), 'stroke-dasharray': '7 4' });
     mark(s.check, 0.84, line(COLORS.danger, 5));
     mark(s.selected, 0.97, { fill: COLORS.select });
-    for (const t of s.targets) mark(t.cell, t.capture ? 0.82 : 0.32, t.capture ? line(COLORS.select, 6) : { fill: COLORS.select, stroke: '#12353a', 'stroke-width': 1.2 });
+    for (const t of s.targets)
+      mark(
+        t.cell,
+        t.capture ? 0.82 : 0.32,
+        t.capture ? line(COLORS.select, 6) : { fill: COLORS.select, stroke: '#12353a', 'stroke-width': 1.2 },
+      );
     mark(s.cursor, 0.95, line('#12353a', 3));
   }
 }

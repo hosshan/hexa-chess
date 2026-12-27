@@ -23,7 +23,14 @@ import type { AnimatedMove, BoardView } from './view.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SIDE = ['白', '黒'] as const;
-const JP: Record<PieceType, string> = { 1: 'ポーン', 2: 'ナイト', 3: 'ビショップ', 4: 'ルーク', 5: 'クイーン', 6: 'キング' };
+const JP: Record<PieceType, string> = {
+  1: 'ポーン',
+  2: 'ナイト',
+  3: 'ビショップ',
+  4: 'ルーク',
+  5: 'クイーン',
+  6: 'キング',
+};
 
 // --- 保存。使えない環境でもそのまま遊べるようにする ---
 const store = {
@@ -74,7 +81,7 @@ function draw(anim?: AnimatedMove) {
   const last = pos.undo.at(-1)?.move;
   const seen = new Map<number, boolean>();
   if (selected >= 0)
-    for (const m of legalFrom(selected)) seen.set(moveTo(m), pos.board[moveTo(m)] !== 0 || (m >> 17) === 2);
+    for (const m of legalFrom(selected)) seen.set(moveTo(m), pos.board[moveTo(m)] !== 0 || m >> 17 === 2);
   view.update(
     {
       board: pos.board,
@@ -122,7 +129,13 @@ function drawPanel() {
     const who = game.config.mode === 'ai' && !game.isAi() ? 'あなたの番です' : `${SIDE[pos.turn]}の番です`;
     st.textContent =
       (check ? 'チェック! ' : '') +
-      (paused ? '一時停止中' : hinting ? 'ヒントを考えています…' : game.isAi() ? `${SIDE[pos.turn]}のAIが考えています…` : who);
+      (paused
+        ? '一時停止中'
+        : hinting
+          ? 'ヒントを考えています…'
+          : game.isAi()
+            ? `${SIDE[pos.turn]}のAIが考えています…`
+            : who);
     if (check) st.className = 'alert';
   }
   if (!playing) return;
@@ -136,9 +149,12 @@ function drawPanel() {
   ] as const) {
     const lead = sum[c]! - sum[c ^ 1]!;
     $(id).className = `side${pos.turn === c && !end ? ' turn' : ''}`;
-    $(id).innerHTML = `${iconSvg(6, c)}<strong>${who(c)}</strong><div class="taken" aria-label="取った駒 ${taken[c]!.length}個">${taken[c]!
-      .map((t) => iconSvg(t as PieceType, (c ^ 1) as Color))
-      .join('')}${lead > 0 ? `<span>+${+lead.toFixed(1)}</span>` : ''}</div>`;
+    $(id).innerHTML =
+      `${iconSvg(6, c)}<strong>${who(c)}</strong><div class="taken" aria-label="取った駒 ${taken[c]!.length}個">${taken[
+        c
+      ]!.map((t) => iconSvg(t as PieceType, (c ^ 1) as Color)).join(
+        '',
+      )}${lead > 0 ? `<span>+${+lead.toFixed(1)}</span>` : ''}</div>`;
   }
   const n = game.log.length;
   let rows = '';
@@ -147,8 +163,7 @@ function drawPanel() {
       .map((j) => `<span${j === n - 1 ? ' class="now"' : ''}>${game.log[j]?.text ?? ''}</span>`)
       .join('')}</li>`;
   const list = $('moves');
-  list.innerHTML =
-    rows || '<li><span class="empty">駒を選ぶと、動けるマスに印が出ます。</span></li>';
+  list.innerHTML = rows || '<li><span class="empty">駒を選ぶと、動けるマスに印が出ます。</span></li>';
   list.scrollTop = list.scrollHeight;
   list.scrollLeft = list.scrollWidth;
   $<HTMLButtonElement>('btn-undo').disabled =
@@ -293,12 +308,13 @@ function confirmDialog(title: string, text: string, yes: string): Promise<boolea
 }
 /** 対局が進んでいるときだけ確認する */
 const confirmLoss = async (title: string, yes: string) =>
-  game.log.length < 2 || !!game.end() || confirmDialog(title, `${game.log.length}手まで進んだ対局は残りません。`, yes);
+  game.log.length < 2 ||
+  !!game.end() ||
+  confirmDialog(title, `${game.log.length}手まで進んだ対局は残りません。`, yes);
 
 function showResult(end: GameEnd) {
   resultShown = true;
-  $('result-icon').innerHTML =
-    end.winner === null ? iconSvg(6, 0) + iconSvg(6, 1) : iconSvg(6, end.winner);
+  $('result-icon').innerHTML = end.winner === null ? iconSvg(6, 0) + iconSvg(6, 1) : iconSvg(6, end.winner);
   $('result-title').textContent = headline(end);
   $('result-text').textContent = `${REASON[end.reason](end.winner)} ${game.log.length}手で終わりました。`;
   const d = dialog('dlg-result');
@@ -317,9 +333,35 @@ function buildSetup(config: GameConfig) {
       )
       .join('')}</div>${name === 'level' ? '<p class="note" id="level-note"></p>' : ''}</fieldset>`;
   $('setup-fields').innerHTML =
-    group('mode', '遊び方', [['ai', 'AIと対戦'], ['local', '2人で対戦'], ['watch', 'AIを観戦']], config.mode, 3) +
-    group('level', 'AIの強さ', LEVELS.map((l) => [l.id, l.name]), config.level, 4) +
-    group('side', 'あなたの駒', [['white', '白(先手)'], ['black', '黒(後手)'], ['random', 'おまかせ']], config.side, 3);
+    group(
+      'mode',
+      '遊び方',
+      [
+        ['ai', 'AIと対戦'],
+        ['local', '2人で対戦'],
+        ['watch', 'AIを観戦'],
+      ],
+      config.mode,
+      3,
+    ) +
+    group(
+      'level',
+      'AIの強さ',
+      LEVELS.map((l) => [l.id, l.name]),
+      config.level,
+      4,
+    ) +
+    group(
+      'side',
+      'あなたの駒',
+      [
+        ['white', '白(先手)'],
+        ['black', '黒(後手)'],
+        ['random', 'おまかせ'],
+      ],
+      config.side,
+      3,
+    );
   const sync = () => {
     const c = readSetup();
     $('fs-level').hidden = c.mode === 'local';
@@ -400,7 +442,8 @@ function wire() {
   };
   $('btn-resign').onclick = async () => {
     const loser = game.config.mode === 'ai' ? game.human : game.pos.turn;
-    if (!(await confirmDialog('投了しますか', `${SIDE[loser]}の負けになります。`, '投了する')) || game.end()) return;
+    if (!(await confirmDialog('投了しますか', `${SIDE[loser]}の負けになります。`, '投了する')) || game.end())
+      return;
     halt();
     game.resigned = loser;
     deselect();
@@ -432,8 +475,14 @@ function wire() {
     const dirs: Record<string, [number, number][]> = {
       ArrowUp: [[0, 1]],
       ArrowDown: [[0, -1]],
-      ArrowRight: [[1, 0], [1, -1]],
-      ArrowLeft: [[-1, 1], [-1, 0]],
+      ArrowRight: [
+        [1, 0],
+        [1, -1],
+      ],
+      ArrowLeft: [
+        [-1, 1],
+        [-1, 0],
+      ],
     };
     if (!playing) return;
     if (e.key in dirs) {
@@ -441,14 +490,19 @@ function wire() {
       if (cursor < 0) cursor = game.pos.kings[game.pos.turn];
       else {
         // 左右は高さが交互になるので、中央に近づく側を選んで横一列に進めるようにする
-        const opts = dirs[e.key]!.map(([q, r]) => step(cursor, flipped ? [-q, -r] : [q, r])).filter((c) => c >= 0);
+        const opts = dirs[e.key]!.map(([q, r]) => step(cursor, flipped ? [-q, -r] : [q, r])).filter(
+          (c) => c >= 0,
+        );
         const h = (c: number) => Math.abs(R[c]! + Q[c]! / 2);
         opts.sort((a, b) => h(a) - h(b));
         cursor = opts[0] ?? cursor;
       }
       draw();
       const p = game.pos.board[cursor]!;
-      host.setAttribute('aria-label', `${cellName(cursor)} ${p ? SIDE[(p >> 3) as Color] + JP[(p & 7) as PieceType] : '空き'}`);
+      host.setAttribute(
+        'aria-label',
+        `${cellName(cursor)} ${p ? SIDE[(p >> 3) as Color] + JP[(p & 7) as PieceType] : '空き'}`,
+      );
     } else if ((e.key === 'Enter' || e.key === ' ') && cursor >= 0) {
       e.preventDefault();
       onCell(cursor);

@@ -25,7 +25,9 @@ const { values, positionals } = parseArgs({
 });
 const [cmd, file, arg] = positionals;
 if (!cmd || !file) {
-  console.log('usage: node scripts/play.ts new|show|move|moves <file> [move|cell] [--side white|black] [--level easy|normal|hard]');
+  console.log(
+    'usage: node scripts/play.ts new|show|move|moves <file> [move|cell] [--side white|black] [--level easy|normal|hard]',
+  );
   process.exit(1);
 }
 const save = (g: Saved) => writeFileSync(file, JSON.stringify(g));
@@ -58,8 +60,13 @@ function draw(pos: Position) {
 function report(g: Saved, pos: Position) {
   draw(pos);
   const o = pos.outcome();
-  if (o.over) return console.log(`GAME OVER: ${o.reason}, winner=${o.winner === null ? 'draw' : ['white', 'black'][o.winner]}, plies=${pos.ply}`);
-  console.log(`ply ${pos.ply} / ${['white', 'black'][pos.turn]} to move${o.check ? ' / CHECK' : ''} / you are ${['white', 'black'][g.side]}`);
+  if (o.over)
+    return console.log(
+      `GAME OVER: ${o.reason}, winner=${o.winner === null ? 'draw' : ['white', 'black'][o.winner]}, plies=${pos.ply}`,
+    );
+  console.log(
+    `ply ${pos.ply} / ${['white', 'black'][pos.turn]} to move${o.check ? ' / CHECK' : ''} / you are ${['white', 'black'][g.side]}`,
+  );
   const by = new Map<string, string[]>();
   for (const m of pos.legal()) {
     const f = LETTERS[pos.board[moveFrom(m)]! & 7]! + cellName(moveFrom(m));

@@ -6,7 +6,13 @@ import { COLORS } from '../art/theme.ts';
 import { CELL_COUNT, cellColor, cellXY } from '../core/board.ts';
 import { moveFrom, moveTo, type PieceType } from '../core/position.ts';
 import { LABELS } from './board2d.ts';
-import { type AnimatedMove, type BoardState, type BoardView, type CellHandler, reducedMotion } from './view.ts';
+import {
+  type AnimatedMove,
+  type BoardState,
+  type BoardView,
+  type CellHandler,
+  reducedMotion,
+} from './view.ts';
 
 const TOP = 0; // マスの上面の高さ
 /** 駒を見やすくするための拡大率 */
@@ -48,7 +54,7 @@ export class Board3D implements BoardView {
   private markMat = {
     select: new THREE.MeshBasicMaterial({ color: COLORS.select }),
     danger: new THREE.MeshBasicMaterial({ color: COLORS.danger }),
-    last: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+    last: new THREE.MeshBasicMaterial({ color: COLORS.select }),
     cursor: new THREE.MeshBasicMaterial({ color: '#12353a' }),
   };
 
@@ -178,7 +184,10 @@ export class Board3D implements BoardView {
 
   /** 視線と盤の面が交わる点から、いちばん近いマスを求める */
   private groundCell(): number {
-    const p = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP), new THREE.Vector3());
+    const p = this.ray.ray.intersectPlane(
+      new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP),
+      new THREE.Vector3(),
+    );
     if (!p) return -1;
     let best = -1;
     let min = 1; // 六角形の外接円半径の 2 乗
@@ -194,7 +203,10 @@ export class Board3D implements BoardView {
 
   private pick(e: PointerEvent): number {
     const b = this.renderer.domElement.getBoundingClientRect();
-    const p = new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2);
+    const p = new THREE.Vector2(
+      ((e.clientX - b.left) / b.width) * 2 - 1,
+      1 - ((e.clientY - b.top) / b.height) * 2,
+    );
     // 描画前にクリックされても正しい位置で判定する
     this.scene.updateMatrixWorld();
     this.camera.updateMatrixWorld();

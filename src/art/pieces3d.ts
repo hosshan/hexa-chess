@@ -109,7 +109,9 @@ const build: Record<PieceType, () => Parts> = {
         [32, 14],
       ].map(([x, y]) => new THREE.Vector2((x! - 24) * k, (37 - y!) * k)),
     );
-    p.trim.push(flat(new THREE.ExtrudeGeometry(mane, { depth: 0.14, bevelEnabled: false }).translate(0, 0.27, -0.07)));
+    p.trim.push(
+      flat(new THREE.ExtrudeGeometry(mane, { depth: 0.14, bevelEnabled: false }).translate(0, 0.27, -0.07)),
+    );
     for (const s of [-1, 1]) p.glow.push(box(0.13, 0.05, 0.04).translate(-0.1, 1.02, s * 0.18));
     return p;
   },
@@ -184,7 +186,10 @@ const build: Record<PieceType, () => Parts> = {
           .translate(Math.sin(a) * 0.33, 1.46, Math.cos(a) * 0.33),
       ),
     );
-    p.glow.push(flat(new THREE.OctahedronGeometry(0.13)).translate(0, 1.52, 0), drum(0.215, 0.215, 0.62, 0.67, 0.005));
+    p.glow.push(
+      flat(new THREE.OctahedronGeometry(0.13)).translate(0, 1.52, 0),
+      drum(0.215, 0.215, 0.62, 0.67, 0.005),
+    );
     return p;
   },
   6: () => {
@@ -226,9 +231,18 @@ export function pieceModel(type: PieceType): PieceModel {
 export function pieceMaterials(color: 0 | 1): Record<Slot, THREE.MeshStandardMaterial> {
   const c = color ? COLORS.black : COLORS.white;
   return {
-    body: new THREE.MeshStandardMaterial({ color: c.body, roughness: color ? 0.38 : 0.45, metalness: color ? 0.35 : 0.05 }),
+    body: new THREE.MeshStandardMaterial({
+      color: c.body,
+      roughness: color ? 0.38 : 0.45,
+      metalness: color ? 0.35 : 0.05,
+    }),
     trim: new THREE.MeshStandardMaterial({ color: c.trim, roughness: 0.4, metalness: 0.5 }),
-    glow: new THREE.MeshStandardMaterial({ color: c.glow, emissive: c.glow, emissiveIntensity: 0.9, roughness: 0.6 }),
+    glow: new THREE.MeshStandardMaterial({
+      color: c.glow,
+      emissive: c.glow,
+      emissiveIntensity: 0.9,
+      roughness: 0.6,
+    }),
   };
 }
 

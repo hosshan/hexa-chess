@@ -43,7 +43,7 @@ describe('盤', () => {
   it('91マスで、名前とindexが往復する', () => {
     const names = Array.from({ length: CELL_COUNT }, (_, i) => cellName(i));
     expect(new Set(names).size).toBe(91);
-    names.forEach((n, i) => expect(parseCell(n)).toBe(i));
+    for (const [i, n] of names.entries()) expect(parseCell(n)).toBe(i);
     for (const bad of ['a7', 'j1', 'f12', 'f0', 'z1']) expect(parseCell(bad)).toBe(-1);
   });
   it('3色塗り分け: 辺で隣なら別の色、頂点の先は同じ色', () => {
@@ -105,12 +105,13 @@ describe('ポーン', () => {
   });
   it('筋の一番奥で4種類に昇格する', () => {
     const pos = setup('wKg1 bKa1 wPd8');
-    expect(pos.legal().filter((m) => P.moveFrom(m) === parseCell('d8')).map(P.moveId).sort()).toEqual([
-      'd8d9B',
-      'd8d9N',
-      'd8d9Q',
-      'd8d9R',
-    ]);
+    expect(
+      pos
+        .legal()
+        .filter((m) => P.moveFrom(m) === parseCell('d8'))
+        .map(P.moveId)
+        .sort(),
+    ).toEqual(['d8d9B', 'd8d9N', 'd8d9Q', 'd8d9R']);
   });
 });
 

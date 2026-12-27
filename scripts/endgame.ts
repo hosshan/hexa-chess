@@ -9,7 +9,7 @@
  */
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { CELL_COUNT as N, cellAt, Q, R } from '../src/core/board.ts';
+import { cellAt, CELL_COUNT as N, Q, R } from '../src/core/board.ts';
 import { compile } from '../src/core/position.ts';
 import { GLINSKI } from '../src/core/rules.ts';
 
@@ -118,15 +118,25 @@ function solve(set: string) {
     let i = 0;
     for (let d = 0; d < D; d++)
       for (let wk = 0; wk < N; wk++)
-        for (let a = 0; a < N; a++) for (let b = 0; b < NB; b++, i++) if (bad[i] !== 1) f(i, domain[d]!, wk, a, b);
+        for (let a = 0; a < N; a++)
+          for (let b = 0; b < NB; b++, i++) if (bad[i] !== 1) f(i, domain[d]!, wk, a, b);
   };
   each((i, bk, wk, a, b) => {
     B[i] = blackLoses(bk, wk, a, b, bad[i] === 2, true);
   });
 
-  const slideWins = (p: string, from: number, o1: number, o2: number, o3: number, get: (to: number) => number, n: number) => {
+  const slideWins = (
+    p: string,
+    from: number,
+    o1: number,
+    o2: number,
+    o3: number,
+    get: (to: number) => number,
+    n: number,
+  ) => {
     if (p === 'N') {
-      for (const to of knightTo[from]!) if (to !== o1 && to !== o2 && to !== o3 && B[get(to)] === n) return true;
+      for (const to of knightTo[from]!)
+        if (to !== o1 && to !== o2 && to !== o3 && B[get(to)] === n) return true;
       return false;
     }
     for (const t of rays[p]!) {

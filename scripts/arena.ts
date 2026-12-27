@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { STYLES } from '../src/ai/players.ts';
 import { Searcher } from '../src/ai/search.ts';
-import { typeOf, moveFrom, moveId, movePromo, Position } from '../src/core/position.ts';
+import { moveFrom, moveId, movePromo, Position, typeOf } from '../src/core/position.ts';
 import { rng } from '../src/core/random.ts';
 import { RULESETS } from '../src/core/rules.ts';
 
@@ -41,6 +41,8 @@ interface Job {
   white: string;
   black: string;
   nodes: number;
+  /** 序盤 10 手の選択の幅(センチポーン) */
+  noise: number;
 }
 
 const MAX_PLIES = 400;
@@ -89,7 +91,7 @@ function playGame(job: Job, s: Searcher): GameLog {
     }
     const me = side[pos.turn]!;
     // 序盤だけ選択の幅を広げて対局を散らす。両者に同じ条件なので先手有利の測定は歪まない
-    const margin = pos.ply < 10 ? 45 : pos.ply < 20 ? 15 : 4;
+    const margin = pos.ply < 10 ? job.noise : pos.ply < 20 ? Math.min(15, job.noise) : 4;
     const { move } = s.search(pos, { depth: 12, nodes: me.nodes, weights: me.weights, margin, random });
     log.use[typeOf(pos.board[moveFrom(move)]!) - 1]!++;
     if (movePromo(move)) log.promotions++;
@@ -164,6 +166,7 @@ async function main() {
       rules: { type: 'string', default: 'glinski' },
       games: { type: 'string', default: '100' },
       nodes: { type: 'string', default: '3000' },
+      noise: { type: 'string', default: '45' },
       seed: { type: 'string', default: '1' },
       white: { type: 'string' },
       black: { type: 'string' },
@@ -184,6 +187,7 @@ async function main() {
         white: a.white ?? pick(),
         black: a.black ?? pick(),
         nodes: Number(a.nodes),
+        noise: Number(a.noise),
       });
   const logs: GameLog[] = [];
   const queue = [...jobs];
@@ -210,7 +214,15 @@ async function main() {
   logs.sort((x, y) => x.seed - y.seed);
   for (const rules of a.rules.split(',')) {
     const mine = logs.filter((l) => l.rules === rules);
-    const report = { rules, nodes: a.nodes, seed: a.seed, ...summarize(mine), values: pieceValues(mine) };
+    const report = {
+      rules,
+      nodes: a.nodes,
+      noise: a.noise,
+      players: a.white || a.black ? `${a.white ?? 'mix'} vs ${a.black ?? 'mix'}` : 'mix',
+      seed: a.seed,
+      ...summarize(mine),
+      values: pieceValues(mine),
+    };
     console.log(JSON.stringify(report, null, 1));
     if (a.out) {
       mkdirSync(a.out, { recursive: true });
@@ -218,11 +230,11 @@ async function main() {
       // 棋譜つきの全対局は大きいので --csv を付けたときだけ残す(seed から再現できる)
       if (a.csv)
         writeFileSync(
-        `${a.out}/${rules}.games.csv`,
-        `seed,white,black,score,reason,plies,moves\n${mine
-          .map((l) => [l.seed, l.white, l.black, l.score, l.reason, l.plies, l.moves].join(','))
-          .join('\n')}\n`,
-      );
+          `${a.out}/${rules}.games.csv`,
+          `seed,white,black,score,reason,plies,moves\n${mine
+            .map((l) => [l.seed, l.white, l.black, l.score, l.reason, l.plies, l.moves].join(','))
+            .join('\n')}\n`,
+        );
     }
   }
 }

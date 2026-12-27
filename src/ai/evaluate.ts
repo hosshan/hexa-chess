@@ -28,7 +28,10 @@ export const BALANCED: Weights = {
 
 const DIST = Int8Array.from({ length: CELL_COUNT }, (_, c) => distFromCenter(c));
 /** 白から見た高さ 0..20(半マス単位) */
-const HEIGHT = Int8Array.from({ length: CELL_COUNT }, (_, c) => Math.round(cellXY(c)[1] / (Math.sqrt(3) / 2)) + 10);
+const HEIGHT = Int8Array.from(
+  { length: CELL_COUNT },
+  (_, c) => Math.round(cellXY(c)[1] / (Math.sqrt(3) / 2)) + 10,
+);
 
 const NEAR = new Int8Array(CELL_COUNT * CELL_COUNT);
 for (let a = 0; a < CELL_COUNT; a++)
@@ -100,4 +103,3 @@ export function evaluate(p: Position, w: Weights): number {
   if (material[0] === 0 && material[1]! > 300) score -= 25 * DIST[wk]! - 12 * distance(wk, bk);
   return Math.round(p.turn ? -score : score);
 }
-

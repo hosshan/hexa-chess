@@ -56,7 +56,11 @@ export class Game {
   play(m: Move): { move: Move; captured: number } {
     const to = moveTo(m);
     const captured =
-      moveFlag(m) === FLAG_EP ? this.pos.c.fwd[(this.pos.turn ^ 1) as Color][to]! : this.pos.board[to] ? to : -1;
+      moveFlag(m) === FLAG_EP
+        ? this.pos.c.fwd[(this.pos.turn ^ 1) as Color][to]!
+        : this.pos.board[to]
+          ? to
+          : -1;
     this.log.push({ id: moveId(m), text: notation(this.pos, m) });
     this.pos.make(m);
     return { move: m, captured };
@@ -79,8 +83,7 @@ export class Game {
   }
 
   end(): GameEnd | null {
-    if (this.resigned !== null)
-      return { over: true, winner: (this.resigned ^ 1) as Color, reason: 'resign' };
+    if (this.resigned !== null) return { over: true, winner: (this.resigned ^ 1) as Color, reason: 'resign' };
     const o = this.pos.outcome();
     return o.over ? o : null;
   }

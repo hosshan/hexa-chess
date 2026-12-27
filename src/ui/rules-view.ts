@@ -6,7 +6,13 @@ import { OFFICIAL } from '../core/rules.ts';
 import { hexPoints } from './board2d.ts';
 
 /** ルール画面の「駒の動き」。図は実際のエンジンの合法手から描くので、実装とずれない。 */
-const DEMOS: { type: PieceType; name: string; at: string; others: [string, number][]; text: string }[] = [
+export const DEMOS: {
+  type: PieceType;
+  name: string;
+  at: string;
+  others: [string, number][];
+  text: string;
+}[] = [
   {
     type: 6,
     name: 'キング',
@@ -54,15 +60,12 @@ const DEMOS: { type: PieceType; name: string; at: string; others: [string, numbe
   },
 ];
 
-function demoSvg(d: (typeof DEMOS)[number]): string {
+export function demoSvg(d: (typeof DEMOS)[number]): string {
   const pos = new Position(OFFICIAL);
-  pos.put(parseCell('a1'), d.type === 6 ? 0 : 6);
-  pos.put(parseCell('l6'), 14);
   const from = parseCell(d.at);
   pos.put(from, d.type);
   for (const [c, p] of d.others) pos.put(parseCell(c), p);
   pos.ply = 10;
-  if (d.type !== 6) pos.put(parseCell('a1'), 0);
   // 図では自玉がいなくてもよいので、王手の判定を通さない手をそのまま使う
   const moves = pos.pseudo([]).filter((m) => moveFrom(m) === from && moveFlag(m) !== 2);
   const S = 20;
@@ -81,7 +84,7 @@ function demoSvg(d: (typeof DEMOS)[number]): string {
   }
   for (const [c, p] of [[d.at, d.type] as [string, number], ...d.others])
     s += `<g transform="translate(${xy(parseCell(c))}) translate(-15 -16) scale(.63)">${iconInner((p & 7) as PieceType, (p >> 3) as 0 | 1)}</g>`;
-  return `<svg viewBox="-172 -194 344 388" role="img" aria-label="${d.name}の動ける場所">${s}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-172 -194 344 388" role="img" aria-label="${d.name}の動ける場所">${s}</svg>`;
 }
 
 export function renderRules(root: HTMLElement) {
@@ -106,7 +109,7 @@ export function renderRules(root: HTMLElement) {
 <section><h3>通常のチェスを知っている人へ</h3><ul>
 <li>マスは91、色は3色。ビショップとポーンが1つずつ多く、18体ずつで戦います。</li>
 <li>キャスリングはありません。</li>
-<li>ナイトは最大12か所に利き、ルークに迫る強さです。ナイト2体なら相手のキングを詰ませられます。</li>
+<li>ナイトは最大12か所に利きます。ナイト2体なら、ほぼ必ず相手のキングを詰ませられます。</li>
 <li>逆に、ビショップ2体やビショップとナイトでは、ほぼ詰ませられません。</li>
 <li>筋は a〜l(j は使いません)、段は下から数えます。中央は f6 です。</li></ul></section>`;
   const show = (i: number) => {

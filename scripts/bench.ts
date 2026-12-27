@@ -12,6 +12,14 @@ for (const r of Object.values(RULESETS)) {
     const t = performance.now();
     const x = s.search(pos, { depth });
     const ms = performance.now() - t;
-    console.log(r.id, `d${depth}`, moveId(x.move), x.score, `${x.nodes} nodes`, `${ms.toFixed(0)}ms`, `${(x.nodes / ms).toFixed(0)}knps`);
+    console.log(
+      r.id,
+      `d${depth}`,
+      moveId(x.move),
+      x.score,
+      `${x.nodes} nodes`,
+      `${ms.toFixed(0)}ms`,
+      `${(x.nodes / ms).toFixed(0)}knps`,
+    );
   }
 }

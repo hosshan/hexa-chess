@@ -11,7 +11,13 @@ import { moveFrom, moveId, movePromo, PAWN, Position, typeOf } from '../src/core
 import { rng } from '../src/core/random.ts';
 import { OFFICIAL } from '../src/core/rules.ts';
 
-type State = { turn: number; moves: string[]; end: { reason: string; winner: number | null } | null; legal: string[]; mode3d: boolean };
+type State = {
+  turn: number;
+  moves: string[];
+  end: { reason: string; winner: number | null } | null;
+  legal: string[];
+  mode3d: boolean;
+};
 // biome-ignore lint/suspicious/noExplicitAny: 型定義を持たないグローバルの Playwright を使う
 const { chromium } = createRequire(import.meta.url)('playwright') as any;
 const shots = process.argv[2];
@@ -72,7 +78,7 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
     await p.click('#confirm-yes');
     await until('最初から', async () => (await state(p)).moves.length === 0);
   },
-  '黒番を選ぶとAIが先に指す': async (p) => {
+  黒番を選ぶとAIが先に指す: async (p) => {
     await p.check('#side-black', { force: true });
     await p.click('#btn-start');
     await until('AIの初手', async () => (await state(p)).moves.length === 1);
@@ -109,15 +115,16 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
     }
     assert.deepEqual((await state(p)).moves, ['f5f6', 'd9f8']);
   },
-  'キーボードだけで指せる': async (p) => {
+  キーボードだけで指せる: async (p) => {
     await p.check('#mode-local', { force: true });
     await p.click('#btn-start');
     await p.focus('#board');
     // 最初のカーソルはキング g1。上へ 3 → g4 のポーン → 選んで 1 マス前へ
-    for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'Enter', 'ArrowUp', 'Enter']) await p.keyboard.press(k);
+    for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'Enter', 'ArrowUp', 'Enter'])
+      await p.keyboard.press(k);
     assert.deepEqual((await state(p)).moves, ['g4g5']);
   },
-  '再読み込みしても続きから遊べる': async (p) => {
+  再読み込みしても続きから遊べる: async (p) => {
     await load(p, ['e4e6']);
     await p.reload();
     await p.click('#btn-resume');
@@ -133,7 +140,7 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
     await new Promise((r) => setTimeout(r, 1500));
     assert.equal((await state(p)).moves.length, n);
   },
-  '昇格の選択ができる': async (p) => {
+  昇格の選択ができる: async (p) => {
     const moves = promotionLine();
     await load(p, moves);
     const s = await state(p);
@@ -153,7 +160,7 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
     if (shots) await p.screenshot({ path: `${shots}/rules.png` });
     await p.click('#rules-close');
   },
-  '幅360pxでも横にはみ出さない': async (p) => {
+  幅360pxでも横にはみ出さない: async (p) => {
     await p.setViewportSize({ width: 360, height: 700 });
     for (const sel of ['#btn-start', '#btn-rules']) {
       await until('横幅', () => p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 3000);

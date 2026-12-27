@@ -11,6 +11,8 @@ export const STYLES: Record<string, Weights> = {
   guardian: { ...BALANCED, attack: 3, shelter: 18, mobility: 2, value: [0, 115, 400, 330, 550, 1050, 0] },
   /** ポーンを前に出したがる */
   pusher: { ...BALANCED, pawnAdvance: 14, center: 2 },
+  /** 駒の価値を自己対戦の回帰に寄せた比較用 */
+  revalued: { ...BALANCED, value: [0, 100, 330, 280, 620, 1100, 0] },
   /** 駒の損得しか見ない初心者 */
   greedy: { ...BALANCED, attack: 0, shelter: 0, mobility: 0, center: 1, pawnAdvance: 2 },
 };
@@ -27,10 +29,31 @@ export interface Level {
 
 /** 画面で選べる AI の強さ */
 export const LEVELS: Level[] = [
-  { id: 'easy', name: 'やさしい', note: '1手先だけ読み、ときどき悪手を指します', limits: { depth: 1 }, margin: 90, blunder: 0.18 },
+  {
+    id: 'easy',
+    name: 'やさしい',
+    note: '1手先だけ読み、ときどき悪手を指します',
+    limits: { depth: 1 },
+    margin: 90,
+    blunder: 0.18,
+  },
   { id: 'normal', name: 'ふつう', note: '2手先まで読みます', limits: { depth: 2 }, margin: 35, blunder: 0 },
-  { id: 'hard', name: 'つよい', note: '約0.6秒考えます', limits: { depth: 12, ms: 600 }, margin: 6, blunder: 0 },
-  { id: 'max', name: '最強', note: '約2.5秒考えます', limits: { depth: 20, ms: 2500 }, margin: 0, blunder: 0 },
+  {
+    id: 'hard',
+    name: 'つよい',
+    note: '約0.6秒考えます',
+    limits: { depth: 12, ms: 600 },
+    margin: 6,
+    blunder: 0,
+  },
+  {
+    id: 'max',
+    name: '最強',
+    note: '約2.5秒考えます',
+    limits: { depth: 20, ms: 2500 },
+    margin: 0,
+    blunder: 0,
+  },
 ];
 
 export function chooseMove(pos: Position, level: Level, searcher: Searcher, random = Math.random): Move {

@@ -438,4 +438,3 @@ export const moveId = (m: Move) =>
 export function findMove(pos: Position, id: string): Move | undefined {
   return pos.legal().find((m) => moveId(m).toLowerCase() === id.toLowerCase());
 }
-

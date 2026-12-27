@@ -145,7 +145,14 @@ export class Searcher {
       }
     }
 
-    if (canNull && !check && d >= 3 && beta - alpha === 1 && this.hasPieces(us) && evaluate(pos, this.w) >= beta) {
+    if (
+      canNull &&
+      !check &&
+      d >= 3 &&
+      beta - alpha === 1 &&
+      this.hasPieces(us) &&
+      evaluate(pos, this.w) >= beta
+    ) {
       pos.makeNull();
       const s = -this.negamax(d - 3, -beta, -beta + 1, ply + 1, false);
       pos.unmakeNull();
@@ -236,7 +243,8 @@ export class Searcher {
   }
 
   private hasPieces(side: Color) {
-    for (const p of this.pos.board) if (p && p >> 3 === side && (p & 7) !== PAWN && (p & 7) !== 6) return true;
+    for (const p of this.pos.board)
+      if (p && p >> 3 === side && (p & 7) !== PAWN && (p & 7) !== 6) return true;
     return false;
   }
 
