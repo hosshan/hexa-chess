@@ -185,8 +185,12 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
 };
 
 let failed = 0;
-await Promise.all(
-  Object.entries(tests).map(async ([name, run]) => {
+// 3D の描画は GPU のない環境では CPU を取り合う。全部を同時に開くと遅い CI で読み込みが時間切れになる
+const PARALLEL = Number(process.env.E2E_PARALLEL ?? 2);
+const queue = Object.entries(tests);
+const worker = async () => {
+  for (let next = queue.shift(); next; next = queue.shift()) {
+    const [name, run] = next;
     const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce' });
     const p = await ctx.newPage();
     const errors: string[] = [];
@@ -203,8 +207,9 @@ await Promise.all(
       failed++;
       console.log(`✗ ${name}\n  ${(e as Error).message.split('\n').slice(0, 6).join('\n  ')}`);
     }
-    await p.close();
-  }),
-);
+    await ctx.close();
+  }
+};
+await Promise.all(Array.from({ length: PARALLEL }, worker));
 await browser.close();
 process.exit(failed ? 1 : 0);

@@ -32,11 +32,16 @@ export const KNIGHT_OUTLINE: [number, number][] = [
 ];
 
 export const ICONS: Record<PieceType, Icon> = {
-  1: { body: [hex(24, 18, 8), '20,25 28,25 33,37 15,37', base], mark: 'M17 34H31' },
+  1: { body: [hex(24, 23, 7.5), '18,30 30,30 33,37 15,37', base], mark: 'M17 34H31' },
   2: { body: [KNIGHT_OUTLINE.map((p) => p.join(',')).join(' '), base], mark: 'M19 16L23 14M28 34L30 21' },
   3: {
-    body: ['24,4 32,15 28,25 20,25 16,15', '16,26 32,26 30,30 18,30', '20,30 28,30 32,37 16,37', base],
-    mark: 'M24 11L29 17',
+    body: [
+      '24,1 35,14 33,23 29,27 19,27 15,23 13,14',
+      '15,28 33,28 31,32 17,32',
+      '19,32 29,32 33,37 15,37',
+      base,
+    ],
+    mark: 'M22.5 20L31.5 9',
   },
   4: {
     body: [
