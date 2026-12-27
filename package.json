@@ -19,7 +19,8 @@
     "arena": "node scripts/arena.ts",
     "endgame": "node scripts/endgame.ts",
     "play": "node scripts/play.ts",
-    "assets": "node scripts/export-assets.ts"
+    "assets": "node scripts/export-assets.ts",
+    "og": "node scripts/export-og.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

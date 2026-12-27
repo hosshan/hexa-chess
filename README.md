@@ -2,6 +2,10 @@
 
 91 マスの六角形の盤で遊ぶ変則チェス。ブラウザだけで動く。
 
+**遊ぶ**: https://hosshan.github.io/hexa-chess/
+
+![ヘキサチェス](public/og.png)
+
 - AI と対戦(4 段階)、同じ端末で 2 人対戦、AI 同士の観戦
 - 3D / 2D の切り替え、待った、ヒント、棋譜、途中からの再開
 - ルール: [docs/rules/RULES.md](docs/rules/RULES.md)

@@ -11,6 +11,7 @@
 - `npm run endgame`: 終盤の完全解析
 - `npm run play -- new /tmp/g.json`: 端末から 1 手ずつ指す
 - `npm run assets`: `assets/` と `docs/rules/img/` を書き出す
+- `npm run og`: 共有用の画像とアイコンを `public/` に書き出す(先に build。Google Fonts に接続する)
 
 ## 構成
 
