@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { STYLES } from '../src/ai/players.ts';
 import { Searcher } from '../src/ai/search.ts';
-import { moveFrom, moveId, movePromo, Position, typeOf } from '../src/core/position.ts';
+import { findMove, moveFrom, moveId, movePromo, Position, typeOf } from '../src/core/position.ts';
 import { rng } from '../src/core/random.ts';
 import { RULESETS } from '../src/core/rules.ts';
 
@@ -43,6 +43,8 @@ interface Job {
   nodes: number;
   /** 序盤 10 手の選択の幅(センチポーン) */
   noise: number;
+  /** 最初に固定で指す手順。空白区切り */
+  open: string;
 }
 
 const MAX_PLIES = 400;
@@ -73,6 +75,12 @@ function playGame(job: Job, s: Searcher): GameLog {
     samples: [],
   };
   const ids: string[] = [];
+  for (const id of job.open.split(' ').filter(Boolean)) {
+    const m = findMove(pos, id);
+    if (m === undefined) throw new Error(`--open の ${id} は指せません`);
+    ids.push(id);
+    pos.make(m);
+  }
   let branch = 0;
   while (pos.ply < MAX_PLIES) {
     const legal = pos.legal();
@@ -132,6 +140,16 @@ export function summarize(logs: GameLog[]) {
     promotionsPerGame: mean(logs.map((l) => l.promotions)).toFixed(2),
     reasons,
     use: Object.fromEntries([...'PNBRQK'].map((k, i) => [k, pct(use[i]!)])),
+    byFirstMove: Object.fromEntries(
+      [...Map.groupBy(logs, (l) => l.moves.split(' ')[0]!)]
+        .sort((a, b) => b[1].length - a[1].length)
+        .map(([m, g]) => {
+          const x = g.map((l) => l.score);
+          const avg = mean(x);
+          const e = Math.sqrt(mean(x.map((v) => (v - avg) ** 2)) / x.length);
+          return [m, `${pct(avg)} ±${(196 * e).toFixed(1)} (${x.length}局)`];
+        }),
+    ),
     uniqueGames: new Set(logs.map((l) => l.moves)).size,
   };
 }
@@ -167,6 +185,8 @@ async function main() {
       games: { type: 'string', default: '100' },
       nodes: { type: 'string', default: '3000' },
       noise: { type: 'string', default: '45' },
+      /** 初手の候補をカンマ区切りで。--games はそれぞれの局数になる */
+      open: { type: 'string', default: '' },
       seed: { type: 'string', default: '1' },
       white: { type: 'string' },
       black: { type: 'string' },
@@ -179,9 +199,11 @@ async function main() {
   const jobs: Job[] = [];
   const rand = rng(Number(a.seed));
   const pick = () => styles[Math.floor(rand() * styles.length)]!;
+  const opens = a.open.split(',');
   for (const rules of a.rules.split(','))
-    for (let i = 0; i < Number(a.games); i++)
+    for (let i = 0; i < Number(a.games) * opens.length; i++)
       jobs.push({
+        open: opens[i % opens.length]!,
         rules,
         seed: Math.floor(rand() * 2 ** 31),
         white: a.white ?? pick(),

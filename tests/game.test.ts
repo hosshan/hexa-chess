@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { chooseMove, LEVELS } from '../src/ai/players.ts';
+import { evaluate } from '../src/ai/evaluate.ts';
+import { chooseMove, LEVELS, OPENINGS, STYLES } from '../src/ai/players.ts';
 import { Searcher } from '../src/ai/search.ts';
-import { parseCell } from '../src/core/board.ts';
+import { mirrorCell, parseCell } from '../src/core/board.ts';
 import * as P from '../src/core/position.ts';
 import { rng } from '../src/core/random.ts';
 import { OFFICIAL } from '../src/core/rules.ts';
@@ -49,6 +50,23 @@ describe('対局の管理', () => {
 });
 
 describe('AI', () => {
+  it('評価は白黒で対称(先手・後手の測定が偏らない)', () => {
+    const random = rng(8);
+    for (let g = 0; g < 20; g++) {
+      const pos = P.Position.initial(OFFICIAL);
+      for (let i = 0; i < 60; i++) {
+        const ms = pos.legal();
+        if (!ms.length) break;
+        pos.make(ms[Math.floor(random() * ms.length)]!);
+        const m = new P.Position(OFFICIAL);
+        for (let c = 0; c < 91; c++) if (pos.board[c]) m.put(mirrorCell(c), pos.board[c]! ^ 8);
+        m.setTurn((pos.turn ^ 1) as P.Color);
+        for (const w of Object.values(STYLES))
+          expect(Math.abs(evaluate(m, w) - evaluate(pos, w))).toBeLessThanOrEqual(1);
+        expect(m.legal().length).toBe(pos.ep < 0 ? pos.legal().length : m.legal().length);
+      }
+    }
+  });
   it('どの強さも、読んだ局面を壊さずに合法手を返す', () => {
     const s = new Searcher();
     const random = rng(3);
@@ -65,6 +83,18 @@ describe('AI', () => {
       expect([pos.lo, pos.hi, pos.undo.length, ...pos.board]).toEqual(before);
       expect(pos.legal()).toContain(m);
       pos.make(m);
+    }
+  });
+  it('初手は検証済みの候補から散らし、損な e6 を選ばない', () => {
+    const s = new Searcher();
+    const random = rng(5);
+    const pos = P.Position.initial(OFFICIAL);
+    for (const id of OPENINGS) expect(P.findMove(pos, id), id).toBeDefined();
+    for (const level of LEVELS.filter((l) => l.id !== 'easy')) {
+      const seen = new Set<string>();
+      for (let i = 0; i < 40; i++) seen.add(P.moveId(chooseMove(pos, level, s, random)));
+      expect(seen.size).toBeGreaterThan(4);
+      expect([...seen].every((id) => OPENINGS.includes(id))).toBe(true);
     }
   });
   it('1手詰みを見逃さない', () => {

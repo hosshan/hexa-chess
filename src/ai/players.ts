@@ -1,4 +1,4 @@
-import type { Move, Position } from '../core/position.ts';
+import { findMove, type Move, type Position } from '../core/position.ts';
 import { BALANCED, type Weights } from './evaluate.ts';
 import type { Searcher, SearchLimits } from './search.ts';
 
@@ -59,10 +59,17 @@ export const LEVELS: Level[] = [
   },
 ];
 
+/** 自己対戦で先手得点率が 49% 以上だった初手(docs/playtest/report.md)。探索だけだと e5 と損な e6 に偏る。 */
+export const OPENINGS = ['h3h5', 'e4e5', 'g4g5', 'd1f4', 'c2c4', 'f1g2', 'i2i4', 'd3d5'];
+
 export function chooseMove(pos: Position, level: Level, searcher: Searcher, random = Math.random): Move {
   if (level.blunder && random() < level.blunder) {
     const all = pos.legal();
     return all[Math.floor(random() * all.length)]!;
+  }
+  if (pos.ply === 0 && level.id !== 'easy') {
+    const known = OPENINGS.map((id) => findMove(pos, id)).filter((m) => m !== undefined);
+    if (known.length) return known[Math.floor(random() * known.length)]!;
   }
   // 序盤は毎回同じ展開にならないよう選択の幅を広げる
   const margin = pos.ply < 8 ? Math.max(level.margin, 15) : level.margin;
