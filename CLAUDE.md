@@ -23,9 +23,9 @@
 
 ## 決まりごと
 
-- ルールの正は `docs/rules/RULES.md`。`src/core/rules.ts` の `OFFICIAL`・ゲーム内のルール説明(`src/ui/rules-view.ts`)と常に一致させる。
+- ルールの正は `docs/rules/RULES.md`。`src/core/rules.ts` の `OFFICIAL`・ゲーム内のルール説明(`src/ui/i18n.ts` の `rules`、英日とも)と常に一致させる。
 - ルールを変えるときは `docs/playtest/README.md` の手順で検証し、ADR を足す。
 - `src/core` を変えたら `tests/reference.ts` には**同じ変更を写さず**、独立に書く。差分テストの意味がなくなるため。
 - アーティファクトの制約に合わせる: `alert`/`confirm`・外部への通信・Service Worker は使わない。`localStorage` は失敗しても動くようにする。
 - TypeScript は Node がそのまま実行できる書き方だけを使う(`enum` や引数プロパティは不可。import は `.ts` 付き)。
-- 画面の文言は日本語。
+- 画面の文言は `src/ui/i18n.ts` に英語と日本語の両方を書く。既定は英語。`index.html` に直接書く文言は英語の辞書と同じにする。文書とコメントは日本語。
