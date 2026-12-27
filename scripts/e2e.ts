@@ -1,0 +1,188 @@
+/**
+ * ビルド済み dist/index.html を実ブラウザで操作する確認。先に npm run build が必要。
+ *   node scripts/e2e.ts [スクリーンショットの出力先]
+ * Playwright はグローバルに入っているものを使う(CI では npm i --no-save playwright で入れる)。
+ */
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { moveFrom, moveId, movePromo, PAWN, Position, typeOf } from '../src/core/position.ts';
+import { rng } from '../src/core/random.ts';
+import { OFFICIAL } from '../src/core/rules.ts';
+
+type State = { turn: number; moves: string[]; end: { reason: string; winner: number | null } | null; legal: string[]; mode3d: boolean };
+// biome-ignore lint/suspicious/noExplicitAny: 型定義を持たないグローバルの Playwright を使う
+const { chromium } = createRequire(import.meta.url)('playwright') as any;
+const shots = process.argv[2];
+const url = pathToFileURL(resolve('dist/index.html')).href;
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+
+// biome-ignore lint/suspicious/noExplicitAny: 同上
+type Page = any;
+const state = (p: Page): Promise<State> => p.evaluate('__hexa.state()');
+const click = (p: Page, c: string) => p.evaluate(`__hexa.click('${c}')`);
+const load = (p: Page, moves: string[], mode = 'local') =>
+  p.evaluate(
+    `__hexa.load(${JSON.stringify({ v: 1, rules: 'glinski', config: { mode, level: 'easy', side: 'white' }, human: 0, moves, resigned: null })})`,
+  );
+const until = async (what: string, f: () => Promise<boolean>, ms = 15000) => {
+  const t = Date.now();
+  while (!(await f())) {
+    assert(Date.now() - t < ms, `timeout: ${what}`);
+    await new Promise((r) => setTimeout(r, 60));
+  }
+};
+
+/** ポーンが昇格できる局面までの手順をランダム対局から作る */
+function promotionLine(): string[] {
+  for (let seed = 1; ; seed++) {
+    const random = rng(seed);
+    const pos = Position.initial(OFFICIAL);
+    const ids: string[] = [];
+    while (pos.ply < 120 && !pos.outcome().over) {
+      const all = pos.legal();
+      if (all.some(movePromo)) return ids;
+      const pawns = all.filter((m) => typeOf(pos.board[moveFrom(m)]!) === PAWN);
+      const from = pawns.length ? pawns : all;
+      const m = from[Math.floor(random() * from.length)]!;
+      ids.push(moveId(m));
+      pos.make(m);
+    }
+  }
+}
+
+const tests: Record<string, (p: Page) => Promise<void>> = {
+  'AI戦: 自分が指すとAIが応じ、待った・ヒント・最初からが効く': async (p) => {
+    await p.click('#btn-start');
+    await click(p, 'e4');
+    await click(p, 'e6');
+    await until('AIの返事', async () => (await state(p)).moves.length === 2);
+    await p.click('#btn-undo');
+    assert.equal((await state(p)).moves.length, 0);
+    await p.click('#btn-hint');
+    await until('ヒント', async () => !(await p.isDisabled('#btn-hint')));
+    await click(p, 'f5');
+    await click(p, 'f6');
+    await until('AIの返事', async () => (await state(p)).moves.length === 2);
+    await p.click('#btn-reset');
+    await p.click('#confirm-no');
+    assert.equal((await state(p)).moves.length, 2);
+    await p.click('#btn-reset');
+    await p.click('#confirm-yes');
+    await until('最初から', async () => (await state(p)).moves.length === 0);
+  },
+  '黒番を選ぶとAIが先に指す': async (p) => {
+    await p.check('#side-black', { force: true });
+    await p.click('#btn-start');
+    await until('AIの初手', async () => (await state(p)).moves.length === 1);
+    assert.equal((await state(p)).turn, 1);
+  },
+  '2人対戦: 実際のクリックで指せる(2D)、反則は無視される、投了で結果画面': async (p) => {
+    await p.check('#mode-local', { force: true });
+    await p.click('#btn-start');
+    await p.click('#btn-view');
+    assert.equal((await state(p)).mode3d, false);
+    await p.click('[data-cell="e4"]');
+    await p.click('[data-cell="e8"]');
+    assert.equal((await state(p)).moves.length, 0);
+    await p.click('[data-cell="e4"]');
+    await p.click('[data-cell="e5"]');
+    await p.click('[data-cell="e7"]');
+    await p.click('[data-cell="e6"]');
+    assert.deepEqual((await state(p)).moves, ['e4e5', 'e7e6']);
+    await p.click('#btn-resign');
+    await p.click('#confirm-yes');
+    await p.waitForSelector('#dlg-result[open]');
+    assert.equal(await p.textContent('#result-title'), '黒の勝ち');
+    if (shots) await p.screenshot({ path: `${shots}/result.png` });
+    await p.click('#result-new');
+    assert(await p.isVisible('#setup'));
+  },
+  '3Dの盤をクリックして指せる': async (p) => {
+    await p.check('#mode-local', { force: true });
+    await p.click('#btn-start');
+    assert.equal((await state(p)).mode3d, true);
+    for (const c of ['f5', 'f6', 'd9', 'f8']) {
+      const [x, y] = await p.evaluate(`__hexa.screen('${c}')`);
+      await p.mouse.click(x, y);
+    }
+    assert.deepEqual((await state(p)).moves, ['f5f6', 'd9f8']);
+  },
+  'キーボードだけで指せる': async (p) => {
+    await p.check('#mode-local', { force: true });
+    await p.click('#btn-start');
+    await p.focus('#board');
+    // 最初のカーソルはキング g1。上へ 3 → g4 のポーン → 選んで 1 マス前へ
+    for (const k of ['ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'Enter', 'ArrowUp', 'Enter']) await p.keyboard.press(k);
+    assert.deepEqual((await state(p)).moves, ['g4g5']);
+  },
+  '再読み込みしても続きから遊べる': async (p) => {
+    await load(p, ['e4e6']);
+    await p.reload();
+    await p.click('#btn-resume');
+    assert.deepEqual((await state(p)).moves, ['e4e6']);
+  },
+  '観戦モードはAI同士で進み、一時停止できる': async (p) => {
+    await p.check('#mode-watch', { force: true });
+    await p.check('#level-easy', { force: true });
+    await p.click('#btn-start');
+    await until('3手進む', async () => (await state(p)).moves.length >= 3);
+    await p.click('#btn-pause');
+    const n = (await state(p)).moves.length;
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal((await state(p)).moves.length, n);
+  },
+  '昇格の選択ができる': async (p) => {
+    const moves = promotionLine();
+    await load(p, moves);
+    const s = await state(p);
+    const promo = s.legal.find((m) => m.endsWith('N'))!;
+    const [, from, to] = promo.match(/^([a-l]\d+)([a-l]\d+)N$/)!;
+    await click(p, from!);
+    p.evaluate(`void __hexa.click('${to}')`);
+    await p.waitForSelector('#dlg-promo[open]');
+    if (shots) await p.screenshot({ path: `${shots}/promo.png` });
+    await p.click('#promo-2');
+    await until('昇格', async () => (await state(p)).moves.at(-1) === promo);
+  },
+  'ルール画面が開き、駒を切り替えられる': async (p) => {
+    await p.click('#btn-rules');
+    await p.check('#demo-2', { force: true });
+    assert.match(await p.textContent('#demo-text'), /飛び越えて/);
+    if (shots) await p.screenshot({ path: `${shots}/rules.png` });
+    await p.click('#rules-close');
+  },
+  '幅360pxでも横にはみ出さない': async (p) => {
+    await p.setViewportSize({ width: 360, height: 700 });
+    for (const sel of ['#btn-start', '#btn-rules']) {
+      await until('横幅', () => p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 3000);
+      if (sel === '#btn-start') await p.click(sel);
+    }
+  },
+};
+
+let failed = 0;
+await Promise.all(
+  Object.entries(tests).map(async ([name, run]) => {
+    const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: 'reduce' });
+    const p = await ctx.newPage();
+    const errors: string[] = [];
+    p.on('pageerror', (e: Error) => errors.push(e.message));
+    // 外部フォントには依存しない
+    await p.route(/^https?:/, (r: Page) => r.abort());
+    try {
+      await p.goto(url);
+      await p.waitForFunction('window.__hexa');
+      await run(p);
+      assert.deepEqual(errors, []);
+      console.log(`✓ ${name}`);
+    } catch (e) {
+      failed++;
+      console.log(`✗ ${name}\n  ${(e as Error).message.split('\n').slice(0, 6).join('\n  ')}`);
+    }
+    await p.close();
+  }),
+);
+await browser.close();
+process.exit(failed ? 1 : 0);

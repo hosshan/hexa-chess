@@ -1,0 +1,39 @@
+{
+  "rules": "glinski",
+  "nodes": "10000",
+  "seed": "202",
+  "games": 480,
+  "whiteScore": "49.6%",
+  "ci95": "±4.1pt",
+  "white": "40.8%",
+  "draw": "17.5%",
+  "black": "41.7%",
+  "medianPlies": 133,
+  "maxPlies": 317,
+  "branching": "41.4",
+  "firstCapture": 11,
+  "checksPerGame": "16.5",
+  "promotionsPerGame": "0.95",
+  "reasons": {
+    "checkmate": 396,
+    "threefold": 14,
+    "fifty": 23,
+    "material": 47
+  },
+  "use": {
+    "P": "23.5%",
+    "N": "12.2%",
+    "B": "14.6%",
+    "R": "16.0%",
+    "Q": "12.3%",
+    "K": "21.6%"
+  },
+  "uniqueGames": 480,
+  "values": {
+    "N": 2.05,
+    "B": 1.73,
+    "R": 4.9,
+    "Q": 8.44,
+    "P": 1
+  }
+}

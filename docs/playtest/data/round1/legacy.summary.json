@@ -1,0 +1,39 @@
+{
+  "rules": "legacy",
+  "nodes": "3000",
+  "seed": "101",
+  "games": 480,
+  "whiteScore": "50.6%",
+  "ci95": "±4.2pt",
+  "white": "43.8%",
+  "draw": "13.8%",
+  "black": "42.5%",
+  "medianPlies": 140,
+  "maxPlies": 372,
+  "branching": "34.2",
+  "firstCapture": 22,
+  "checksPerGame": "13.8",
+  "promotionsPerGame": "0.76",
+  "reasons": {
+    "checkmate": 414,
+    "fifty": 14,
+    "threefold": 32,
+    "material": 20
+  },
+  "use": {
+    "P": "28.0%",
+    "N": "12.4%",
+    "B": "24.2%",
+    "R": "9.9%",
+    "Q": "12.2%",
+    "K": "13.2%"
+  },
+  "uniqueGames": 480,
+  "values": {
+    "N": 2.32,
+    "B": 3.17,
+    "R": 1.5,
+    "Q": 8.49,
+    "P": 1
+  }
+}

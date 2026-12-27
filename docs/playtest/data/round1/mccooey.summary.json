@@ -1,0 +1,39 @@
+{
+  "rules": "mccooey",
+  "nodes": "3000",
+  "seed": "101",
+  "games": 480,
+  "whiteScore": "53.6%",
+  "ci95": "±4.1pt",
+  "white": "46.7%",
+  "draw": "14.0%",
+  "black": "39.4%",
+  "medianPlies": 132,
+  "maxPlies": 385,
+  "branching": "34.7",
+  "firstCapture": 8,
+  "checksPerGame": "21.5",
+  "promotionsPerGame": "0.85",
+  "reasons": {
+    "checkmate": 413,
+    "threefold": 19,
+    "material": 26,
+    "fifty": 22
+  },
+  "use": {
+    "P": "19.6%",
+    "N": "10.0%",
+    "B": "16.1%",
+    "R": "16.4%",
+    "Q": "13.0%",
+    "K": "24.9%"
+  },
+  "uniqueGames": 480,
+  "values": {
+    "N": 2.64,
+    "B": 2.19,
+    "R": 4.47,
+    "Q": 7.72,
+    "P": 1
+  }
+}
