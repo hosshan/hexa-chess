@@ -100,7 +100,7 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
     await p.click('#btn-resign');
     await p.click('#confirm-yes');
     await p.waitForSelector('#dlg-result[open]');
-    assert.equal(await p.textContent('#result-title'), '黒の勝ち');
+    assert.equal(await p.textContent('#result-title'), 'Black wins');
     if (shots) await p.screenshot({ path: `${shots}/result.png` });
     await p.click('#result-new');
     assert(await p.isVisible('#setup'));
@@ -171,15 +171,54 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
   'ルール画面が開き、駒を切り替えられる': async (p) => {
     await p.click('#btn-rules');
     await p.check('#demo-2', { force: true });
-    assert.match(await p.textContent('#demo-text'), /飛び越えて/);
+    assert.match(await p.textContent('#demo-text'), /jumps over/);
     if (shots) await p.screenshot({ path: `${shots}/rules.png` });
     await p.click('#rules-close');
   },
+  '英語で始まり、対局を保ったまま日本語に切り替わり、選択を覚える': async (p) => {
+    const lang = () => p.evaluate('document.documentElement.lang');
+    assert.equal(await lang(), 'en');
+    assert.equal(await p.title(), 'Hexa Chess');
+    await p.check('#mode-local', { force: true });
+    await p.click('#btn-lang');
+    assert.equal(await p.textContent('#btn-start'), '対局をはじめる');
+    assert(await p.isChecked('#mode-local'), '設定の選択が残る');
+    await p.click('#btn-lang');
+    await p.click('#btn-start');
+    await click(p, 'e4');
+    await click(p, 'e5');
+    assert.equal(await p.textContent('#status'), 'Black to move');
+    await p.click('#btn-lang');
+    assert.equal(await p.textContent('#status'), '黒の番です');
+    assert.deepEqual((await state(p)).moves, ['e4e5']);
+    await p.click('#btn-rules');
+    assert.match(await p.textContent('#rules-body'), /アンパッサン/);
+    await p.click('#rules-close');
+    await p.reload();
+    assert.equal(await lang(), 'ja');
+    // URL の指定は保存した選択より優先し、ボタンを押したら外れる
+    await p.goto(`${url}?lang=en`);
+    assert.equal(await lang(), 'en');
+    await p.click('#btn-lang');
+    assert.equal(await p.evaluate('location.search'), '');
+    assert.equal(await lang(), 'ja');
+  },
   幅360pxでも横にはみ出さない: async (p) => {
     await p.setViewportSize({ width: 360, height: 700 });
-    for (const sel of ['#btn-start', '#btn-rules']) {
-      await until('横幅', () => p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 3000);
-      if (sel === '#btn-start') await p.click(sel);
+    // 画面全体と、文言が入る部品の中の両方を見る
+    const fits = () =>
+      p.evaluate(`document.documentElement.scrollWidth <= innerWidth &&
+        [...document.querySelectorAll('button, .choices label')].every((e) => {
+          const r = e.getBoundingClientRect();
+          return !r.width || (r.left >= 0 && r.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1);
+        })`);
+    for (const l of ['en', 'ja']) {
+      await p.goto(`${url}?lang=${l}`);
+      await until(`設定の横幅(${l})`, fits, 3000);
+      await p.click('#btn-start');
+      await until(`対局の横幅(${l})`, fits, 3000);
+      await p.click('#btn-rules');
+      await until(`ルールの横幅(${l})`, fits, 3000);
     }
   },
 };

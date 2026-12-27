@@ -6,6 +6,7 @@ import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import { iconSvg } from '../src/art/icons.ts';
 import { PIECE_NAMES, pieceMaterials, pieceModel, type Slot } from '../src/art/pieces3d.ts';
 import type { PieceType } from '../src/core/position.ts';
+import { MESSAGES } from '../src/ui/i18n.ts';
 import { DEMOS, demoSvg } from '../src/ui/rules-view.ts';
 
 // GLTFExporter はブラウザの FileReader を使うので、Node 用に最小限だけ補う
@@ -52,4 +53,9 @@ console.log('total', tris);
 
 // ルール文書の図。ゲーム内のルール画面と同じ関数で描く
 mkdirSync('docs/rules/img', { recursive: true });
-for (const d of DEMOS) writeFileSync(`docs/rules/img/${PIECE_NAMES[d.type]}.svg`, `${demoSvg(d)}\n`);
+const { ja } = MESSAGES;
+for (const d of DEMOS)
+  writeFileSync(
+    `docs/rules/img/${PIECE_NAMES[d.type]}.svg`,
+    `${demoSvg(d, ja.demoLabel(ja.pieces[d.type]))}\n`,
+  );

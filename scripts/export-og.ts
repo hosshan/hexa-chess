@@ -27,7 +27,9 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 const fonts = await (
   await fetch(
     'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Zen+Kaku+Gothic+New:wght@500;700&text=' +
-      encodeURIComponent('HEXACHESSヘキサチェス91マスの六角形の盤で遊ぶ。AIとも、2人でも。'),
+      encodeURIComponent(
+        'HEXACHESS Chess on a hexagonal board 91 cells. Play the AI or a friend, right in your browser.',
+      ),
   )
 ).text();
 // ブラウザから外へ出ずに済むよう、フォントは埋め込む
@@ -49,20 +51,20 @@ if (loaded !== MOVES.length) throw new Error(`局面を作れない: ${loaded} �
 await page.addStyleTag({
   content: `${css}
   #app { display: block !important; }
-  #app > :not(#stage), #status, #view-tools { display: none !important; }
+  #app > :not(#stage), #status, #view-tools, #btn-lang { display: none !important; }
   #stage { position: fixed !important; inset: 0; width: auto !important; height: auto !important;
     background: radial-gradient(circle at 68% 42%, #2f8a88, ${COLORS.ground} 58%) !important; }
   #board { position: absolute !important; inset: auto !important; left: 470px !important; top: 8px !important;
     width: 700px !important; height: 614px !important; }
   #og { position: fixed; left: 64px; top: 0; height: 630px; display: flex; flex-direction: column; justify-content: center; color: #fff; }
   #og b { font: 700 104px/0.92 'Chakra Petch'; letter-spacing: -0.01em; }
-  #og strong { font: 700 40px/1 'Zen Kaku Gothic New'; margin-top: 30px; }
-  #og span { font: 500 25px/1.6 'Zen Kaku Gothic New'; margin-top: 22px; color: ${COLORS.cells[0]}; }`,
+  #og strong { font: 700 31px/1 'Zen Kaku Gothic New'; margin-top: 30px; }
+  #og span { font: 500 24px/1.6 'Zen Kaku Gothic New'; margin-top: 22px; color: ${COLORS.cells[0]}; }`,
 });
 await page.evaluate(`{
   const d = document.createElement('div');
   d.id = 'og';
-  d.innerHTML = '<b>HEXA<br>CHESS</b><strong>ヘキサチェス</strong><span>91マスの六角形の盤で遊ぶ。<br>AIとも、2人でも。</span>';
+  d.innerHTML = '<b>HEXA<br>CHESS</b><strong>Chess on a hexagonal board</strong><span>91 cells. Play the AI or a friend,<br>right in your browser.</span>';
   document.body.append(d);
 }`);
 await page.evaluate('document.fonts.ready');

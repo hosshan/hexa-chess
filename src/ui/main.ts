@@ -18,19 +18,11 @@ import { Ai } from './ai.ts';
 import { Board2D } from './board2d.ts';
 import { Board3D } from './board3d.ts';
 import { DEFAULT_CONFIG, Game, type GameConfig, type GameEnd } from './game.ts';
+import { isLang, lang, setLang, t, translatePage } from './i18n.ts';
 import { renderRules } from './rules-view.ts';
 import type { AnimatedMove, BoardView } from './view.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const SIDE = ['白', '黒'] as const;
-const JP: Record<PieceType, string> = {
-  1: 'ポーン',
-  2: 'ナイト',
-  3: 'ビショップ',
-  4: 'ルーク',
-  5: 'クイーン',
-  6: 'キング',
-};
 
 // --- 保存。使えない環境でもそのまま遊べるようにする ---
 const store = {
@@ -109,23 +101,14 @@ function draw(anim?: AnimatedMove) {
   drawPanel();
 }
 
-const REASON: Record<GameEnd['reason'], (w: Color | null) => string> = {
-  checkmate: (w) => `${SIDE[w!]}のチェックメイトです。`,
-  resign: (w) => `${SIDE[w! ^ 1]}が投了しました。`,
-  stalemate: () => '王手はかかっていませんが、指せる手がありません(ステイルメイト)。',
-  threefold: () => '同じ局面が3回現れました。',
-  fifty: () => '両者あわせて100手、ポーンの前進も駒の取り合いもありませんでした。',
-  material: () => 'どちらにも相手を詰ませるだけの駒が残っていません。',
-};
 const who = (c: Color) => {
-  const level = LEVELS.find((l) => l.id === game.config.level)!.name;
-  if (game.config.mode === 'local') return SIDE[c];
-  return game.isAi(c) ? `${SIDE[c]}・AI(${level})` : `${SIDE[c]}・あなた`;
+  if (game.config.mode === 'local') return t.side[c];
+  return game.isAi(c) ? t.ai(c, t.levels[game.config.level]!.name) : t.you(c);
 };
 const headline = (e: GameEnd) => {
-  if (e.winner === null) return '引き分け';
-  if (game.config.mode === 'ai') return e.winner === game.human ? 'あなたの勝ち' : 'あなたの負け';
-  return `${SIDE[e.winner]}の勝ち`;
+  if (e.winner === null) return t.draw;
+  if (game.config.mode === 'ai') return e.winner === game.human ? t.youWin : t.youLose;
+  return t.wins(e.winner);
 };
 
 function drawPanel() {
@@ -134,26 +117,24 @@ function drawPanel() {
   const st = $('status');
   st.className = '';
   if (!playing) st.textContent = '';
-  else if (end) st.textContent = `${headline(end)}: ${REASON[end.reason](end.winner)}`;
-  else {
+  else if (end) {
+    // 狭い画面では理由を省く(結果画面に出る)
+    const why = document.createElement('span');
+    why.textContent = `: ${t.reasons[end.reason](end.winner)}`;
+    st.replaceChildren(headline(end), why);
+  } else {
     const check = pos.inCheck();
-    const who = game.config.mode === 'ai' && !game.isAi() ? 'あなたの番です' : `${SIDE[pos.turn]}の番です`;
+    const whose = game.config.mode === 'ai' && !game.isAi() ? t.yourTurn : t.turn(pos.turn);
     st.textContent =
-      (check ? 'チェック! ' : '') +
-      (paused
-        ? '一時停止中'
-        : hinting
-          ? 'ヒントを考えています…'
-          : game.isAi()
-            ? `${SIDE[pos.turn]}のAIが考えています…`
-            : who);
+      (check ? t.check : '') +
+      (paused ? t.paused : hinting ? t.hinting : game.isAi() ? t.thinking(pos.turn) : whose);
     if (check) st.className = 'alert';
   }
   if (!playing) return;
   const bottom: Color = flipped ? 1 : 0;
   const worth = STYLES.revalued!.value.map((v) => v / 100);
   const taken = ([0, 1] as Color[]).map((c) => game.captured(c));
-  const sum = taken.map((t) => t.reduce((a, x) => a + worth[x]!, 0));
+  const sum = taken.map((ps) => ps.reduce((a, x) => a + worth[x]!, 0));
   for (const [id, c] of [
     ['side-top', (bottom ^ 1) as Color],
     ['side-bottom', bottom],
@@ -161,9 +142,9 @@ function drawPanel() {
     const lead = sum[c]! - sum[c ^ 1]!;
     $(id).className = `side${pos.turn === c && !end ? ' turn' : ''}`;
     $(id).innerHTML =
-      `${iconSvg(6, c)}<strong>${who(c)}</strong><div class="taken" aria-label="取った駒 ${taken[c]!.length}個">${taken[
+      `${iconSvg(6, c)}<strong>${who(c)}</strong><div class="taken" aria-label="${t.captured(taken[c]!.length)}">${taken[
         c
-      ]!.map((t) => iconSvg(t as PieceType, (c ^ 1) as Color)).join(
+      ]!.map((p) => iconSvg(p as PieceType, (c ^ 1) as Color)).join(
         '',
       )}${lead > 0 ? `<span>+${+lead.toFixed(1)}</span>` : ''}</div>`;
   }
@@ -174,14 +155,14 @@ function drawPanel() {
       .map((j) => `<span${j === n - 1 ? ' class="now"' : ''}>${game.log[j]?.text ?? ''}</span>`)
       .join('')}</li>`;
   const list = $('moves');
-  list.innerHTML = rows || '<li><span class="empty">駒を選ぶと、動けるマスに印が出ます。</span></li>';
+  list.innerHTML = rows || `<li><span class="empty">${t.emptyMoves}</span></li>`;
   list.scrollTop = list.scrollHeight;
   list.scrollLeft = list.scrollWidth;
   $<HTMLButtonElement>('btn-undo').disabled =
     !n || game.config.mode === 'watch' || (game.config.mode === 'ai' && n === 1 && game.human === 1);
   $<HTMLButtonElement>('btn-hint').disabled = !myTurn() || hinting;
   $<HTMLButtonElement>('btn-resign').disabled = !!end || game.config.mode === 'watch';
-  $('btn-pause').textContent = paused ? '再開' : '一時停止';
+  $('btn-pause').textContent = paused ? t.unpause : t.pause;
   $<HTMLButtonElement>('btn-pause').disabled = !!end;
 }
 
@@ -288,7 +269,8 @@ function askPromotion(moves: Move[]): Promise<Move | null> {
   return new Promise((resolve) => {
     let picked: Move | null = null;
     $('promo-options').innerHTML = PROMOTIONS.map(
-      (t) => `<button type="button" id="promo-${t}" data-t="${t}">${iconSvg(t, color)}${JP[t]}</button>`,
+      (p) =>
+        `<button type="button" id="promo-${p}" data-t="${p}">${iconSvg(p, color)}${t.pieces[p]}</button>`,
     ).join('');
     $('promo-options').onclick = (e) => {
       const b = (e.target as HTMLElement).closest('button');
@@ -319,15 +301,16 @@ function confirmDialog(title: string, text: string, yes: string): Promise<boolea
 }
 /** 対局が進んでいるときだけ確認する */
 const confirmLoss = async (title: string, yes: string) =>
-  game.log.length < 2 ||
-  !!game.end() ||
-  confirmDialog(title, `${game.log.length}手まで進んだ対局は残りません。`, yes);
+  game.log.length < 2 || !!game.end() || confirmDialog(title, t.lose(game.log.length), yes);
 
 function showResult(end: GameEnd) {
   resultShown = true;
   $('result-icon').innerHTML = end.winner === null ? iconSvg(6, 0) + iconSvg(6, 1) : iconSvg(6, end.winner);
   $('result-title').textContent = headline(end);
-  $('result-text').textContent = `${REASON[end.reason](end.winner)} ${game.log.length}手で終わりました。`;
+  $('result-text').textContent = [
+    t.reasons[end.reason](end.winner),
+    game.log.length ? t.ended(game.log.length) : '',
+  ].join(' ');
   const d = dialog('dlg-result');
   if (!d.open) d.showModal();
 }
@@ -344,43 +327,22 @@ function buildSetup(config: GameConfig) {
       )
       .join('')}</div>${name === 'level' ? '<p class="note" id="level-note"></p>' : ''}</fieldset>`;
   $('setup-fields').innerHTML =
-    group(
-      'mode',
-      '遊び方',
-      [
-        ['ai', 'AIと対戦'],
-        ['local', '2人で対戦'],
-        ['watch', 'AIを観戦'],
-      ],
-      config.mode,
-      3,
-    ) +
+    group('mode', t.setup.mode, Object.entries(t.setup.modes), config.mode, 3) +
     group(
       'level',
-      'AIの強さ',
-      LEVELS.map((l) => [l.id, l.name]),
+      t.setup.level,
+      LEVELS.map((l) => [l.id, t.levels[l.id]!.name]),
       config.level,
       4,
     ) +
-    group(
-      'side',
-      'あなたの駒',
-      [
-        ['white', '白(先手)'],
-        ['black', '黒(後手)'],
-        ['random', 'おまかせ'],
-      ],
-      config.side,
-      3,
-    );
-  const sync = () => {
-    const c = readSetup();
-    $('fs-level').hidden = c.mode === 'local';
-    $('fs-side').hidden = c.mode !== 'ai';
-    $('level-note').textContent = `${LEVELS.find((l) => l.id === c.level)!.note}。`;
-  };
-  $('setup').addEventListener('change', sync);
-  sync();
+    group('side', t.setup.side, Object.entries(t.setup.sides), config.side, 3);
+  syncSetup();
+}
+function syncSetup() {
+  const c = readSetup();
+  $('fs-level').hidden = c.mode === 'local';
+  $('fs-side').hidden = c.mode !== 'ai';
+  $('level-note').textContent = t.levels[c.level]!.note;
 }
 const readSetup = (): GameConfig => {
   const f = new FormData($<HTMLFormElement>('setup'));
@@ -399,12 +361,40 @@ function mountView(want3d: boolean) {
       mode3d = false;
     }
   if (!mode3d) view = new Board2D(host, onCell);
-  $('btn-view').textContent = mode3d ? '2D表示' : '3D表示';
+  $('btn-view').textContent = mode3d ? t.view2d : t.view3d;
   view.setAttract(!playing);
   draw();
 }
 
+/** 言語を変える。対局も設定フォームの選択もそのまま残す */
+function switchLang() {
+  setLang(lang === 'en' ? 'ja' : 'en');
+  store.set('lang', lang);
+  try {
+    // URL の指定が残っていると、再読み込みで元の言語に戻ってしまう
+    const url = new URL(location.href);
+    if (url.searchParams.has('lang')) {
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+  } catch {
+    /* 埋め込み先によっては URL を変えられない */
+  }
+  buildSetup(readSetup());
+  localize();
+}
+function localize() {
+  translatePage(document);
+  $('btn-lang').textContent = t.otherLang;
+  $('btn-lang').lang = lang === 'en' ? 'ja' : 'en';
+  $('board').setAttribute('aria-label', t.boardLabel);
+  $('btn-view').textContent = mode3d ? t.view2d : t.view3d;
+  draw();
+}
+
 function wire() {
+  $('setup').addEventListener('change', syncSetup);
+  $('btn-lang').onclick = switchLang;
   $('setup').addEventListener('submit', (e) => {
     e.preventDefault();
     const c = readSetup();
@@ -428,7 +418,7 @@ function wire() {
   };
   syncThreats();
   $('btn-rules').onclick = () => {
-    if (!$('rules-body').childElementCount) renderRules($('rules-body'));
+    renderRules($('rules-body'));
     dialog('dlg-rules').showModal();
   };
   $('rules-close').onclick = () => dialog('dlg-rules').close();
@@ -461,8 +451,7 @@ function wire() {
   };
   $('btn-resign').onclick = async () => {
     const loser = game.config.mode === 'ai' ? game.human : game.pos.turn;
-    if (!(await confirmDialog('投了しますか', `${SIDE[loser]}の負けになります。`, '投了する')) || game.end())
-      return;
+    if (!(await confirmDialog(t.resignAsk, t.resignText(loser), t.resignYes)) || game.end()) return;
     halt();
     game.resigned = loser;
     deselect();
@@ -471,7 +460,7 @@ function wire() {
     advance();
   };
   $('btn-reset').onclick = async () => {
-    if (await confirmLoss('最初からやり直しますか', '最初からやり直す')) restart();
+    if (await confirmLoss(t.resetAsk, t.resetYes)) restart();
   };
   // 途中の対局は保存されていて「前回の続きから」で戻れるので、確認は要らない
   $('btn-new').onclick = toSetup;
@@ -489,7 +478,7 @@ function wire() {
   const host = $('board');
   host.tabIndex = 0;
   host.setAttribute('role', 'application');
-  host.setAttribute('aria-label', '盤。矢印キーでマスを選び、Enterで決定');
+  host.setAttribute('aria-label', t.boardLabel);
   host.addEventListener('keydown', (e) => {
     const dirs: Record<string, [number, number][]> = {
       ArrowUp: [[0, 1]],
@@ -520,7 +509,7 @@ function wire() {
       const p = game.pos.board[cursor]!;
       host.setAttribute(
         'aria-label',
-        `${cellName(cursor)} ${p ? SIDE[(p >> 3) as Color] + JP[(p & 7) as PieceType] : '空き'}`,
+        p ? t.cell(cellName(cursor), (p >> 3) as Color, (p & 7) as PieceType) : t.emptyCell(cellName(cursor)),
       );
     } else if ((e.key === 'Enter' || e.key === ' ') && cursor >= 0) {
       e.preventDefault();
@@ -533,13 +522,19 @@ function wire() {
 }
 
 function boot(data?: Record<string, unknown>) {
+  // 既定は英語。URL の ?lang=ja、前回の選択の順に優先する
+  const wanted = [data?.lang, new URLSearchParams(location.search).get('lang'), store.get('lang')].find(
+    isLang,
+  );
+  if (wanted) setLang(wanted);
   buildSetup({ ...DEFAULT_CONFIG, ...((store.get('config') as Partial<GameConfig> | null) ?? {}) });
   wire();
   mountView(store.get('view') !== '2d');
+  localize();
   const resumed = data?.playing ? Game.load(data.game) : null;
   if (resumed) start(resumed);
   else toSetup();
-  hot?.snapshot(() => ({ playing, game: game.save() }));
+  hot?.snapshot(() => ({ playing, lang, game: game.save() }));
   // 自動テスト用の入口
   (window as unknown as Record<string, unknown>).__hexa = {
     state: () => ({

@@ -22,37 +22,29 @@ export const STYLES: Record<string, Weights> = {
 
 export interface Level {
   id: string;
-  name: string;
-  note: string;
   limits: SearchLimits;
   margin: number;
   /** この確率で完全ランダムに指す */
   blunder: number;
 }
 
-/** 画面で選べる AI の強さ */
+/** 画面で選べる AI の強さ。名前と説明は src/ui/i18n.ts */
 export const LEVELS: Level[] = [
   {
     id: 'easy',
-    name: 'やさしい',
-    note: '1手先だけ読み、ときどき悪手を指します',
     limits: { depth: 1 },
     margin: 90,
     blunder: 0.18,
   },
-  { id: 'normal', name: 'ふつう', note: '2手先まで読みます', limits: { depth: 2 }, margin: 35, blunder: 0 },
+  { id: 'normal', limits: { depth: 2 }, margin: 35, blunder: 0 },
   {
     id: 'hard',
-    name: 'つよい',
-    note: '約0.6秒考えます',
     limits: { depth: 12, ms: 600 },
     margin: 6,
     blunder: 0,
   },
   {
     id: 'max',
-    name: '最強',
-    note: '約2.5秒考えます',
     limits: { depth: 20, ms: 2500 },
     margin: 0,
     blunder: 0,

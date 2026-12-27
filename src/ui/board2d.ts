@@ -2,6 +2,7 @@ import { iconInner } from '../art/icons.ts';
 import { COLORS } from '../art/theme.ts';
 import { CELL_COUNT, cellAt, cellColor, cellName, cellXY, FILES } from '../core/board.ts';
 import { moveFrom, moveTo, type PieceType } from '../core/position.ts';
+import { t } from './i18n.ts';
 import type { AnimatedMove, BoardState, BoardView, CellHandler } from './view.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -53,7 +54,7 @@ export class Board2D implements BoardView {
       viewBox: '-219 -252 438 504',
       class: 'board2d',
       role: 'img',
-      'aria-label': '六角形の盤',
+      'aria-label': t.static.board,
     });
     el('polygon', { points: frame, fill: COLORS.frame }, this.svg);
     const cells = el('g', {}, this.svg);

@@ -96,12 +96,21 @@ p {
 #status {
   position: absolute;
   top: 12px;
-  left: 16px;
-  right: 16px;
+  left: 110px;
+  right: 110px;
   text-align: center;
   color: #fff;
   font-weight: 700;
   font-size: 18px;
+}
+#btn-lang {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  z-index: 1;
+  min-height: 40px;
+  padding-inline: 14px;
+  font-size: 14px;
 }
 #status.alert {
   color: var(--yellow);
@@ -176,6 +185,9 @@ button.tool:hover:not([aria-pressed="true"]) {
 h1 {
   font-size: 40px;
   font-weight: 700;
+}
+h1:lang(en) {
+  font-family: "Chakra Petch", sans-serif;
 }
 .lead {
   color: var(--soft);
@@ -455,7 +467,16 @@ dialog .actions {
   }
   #status {
     top: 8px;
+    left: 14px;
+    text-align: left;
     font-size: 16px;
+  }
+  #status span {
+    display: none;
+  }
+  #btn-lang {
+    top: 2px;
+    right: 6px;
   }
   #panel {
     max-height: 72dvh;
