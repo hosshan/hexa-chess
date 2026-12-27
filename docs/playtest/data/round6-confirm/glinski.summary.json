@@ -1,0 +1,46 @@
+{
+  "rules": "glinski",
+  "nodes": "3000",
+  "noise": "12",
+  "players": "mix",
+  "seed": "707",
+  "games": 960,
+  "whiteScore": "51.8%",
+  "ci95": "±2.9pt",
+  "white": "44.2%",
+  "draw": "15.2%",
+  "black": "40.6%",
+  "medianPlies": 138,
+  "maxPlies": 362,
+  "branching": "39.1",
+  "firstCapture": 9,
+  "checksPerGame": "22.0",
+  "promotionsPerGame": "0.96",
+  "reasons": {
+    "checkmate": 814,
+    "material": 66,
+    "threefold": 29,
+    "fifty": 51
+  },
+  "use": {
+    "P": "22.2%",
+    "N": "12.0%",
+    "B": "13.7%",
+    "R": "15.4%",
+    "Q": "12.3%",
+    "K": "23.6%"
+  },
+  "byFirstMove": {
+    "g4g5": "51.6% ±5.0 (320局)",
+    "e4e5": "50.6% ±5.1 (320局)",
+    "h3h5": "53.1% ±5.0 (320局)"
+  },
+  "uniqueGames": 960,
+  "values": {
+    "N": 2.27,
+    "B": 2.19,
+    "R": 5.04,
+    "Q": 8.69,
+    "P": 1
+  }
+}

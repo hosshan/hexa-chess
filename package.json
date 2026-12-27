@@ -1,0 +1,37 @@
+{
+  "name": "hexa-chess",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "e2e": "node scripts/e2e.ts",
+    "arena": "node scripts/arena.ts",
+    "endgame": "node scripts/endgame.ts",
+    "play": "node scripts/play.ts",
+    "assets": "node scripts/export-assets.ts",
+    "og": "node scripts/export-og.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.180.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  }
+}
