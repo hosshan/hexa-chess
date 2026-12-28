@@ -309,6 +309,28 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
     await until('設定画面', () => p.isVisible('#btn-start'));
     assert(await p.isVisible('#stage #btn-lang'));
   },
+  'ダイアログを開いても、ボタンに枠線が出ない': async (p) => {
+    // キーボードを使った後は枠線が出る条件になる。iPhone は指だけでもこの条件になる
+    await p.keyboard.press('Tab');
+    const ids = await p.evaluate("[...document.querySelectorAll('dialog')].map((d) => d.id)");
+    assert.equal(ids.length, 5);
+    for (const id of ids) {
+      const seen = await p.evaluate(`(() => {
+        const d = document.getElementById('${id}');
+        d.showModal();
+        const e = document.activeElement;
+        const seen = [e.tagName, d.contains(e), getComputedStyle(e).outlineStyle].join();
+        d.close();
+        return seen;
+      })()`);
+      assert.equal(seen, 'H2,true,none', id);
+    }
+    // キーボードでは、次の Tab でボタンに進み、枠線も出る
+    await p.click('#btn-rules');
+    await p.keyboard.press('Tab');
+    const next = '[document.activeElement.id, getComputedStyle(document.activeElement).outlineStyle].join()';
+    assert.equal(await p.evaluate(next), 'rules-close,solid');
+  },
   幅360pxでも横にはみ出さない: async (p) => {
     await p.setViewportSize({ width: 360, height: 700 });
     // 画面全体と、文言が入る部品の中の両方を見る

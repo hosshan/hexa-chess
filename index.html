@@ -91,10 +91,11 @@
       </section>
     </main>
 
+    <!-- 開いたら見出しにフォーカスを置く。ボタンに置くと、iPhone では指で開いても枠線が出る -->
     <dialog id="dlg-menu" aria-labelledby="menu-title">
       <div id="menu-body">
         <header>
-          <h2 id="menu-title" data-i18n="menu">Menu</h2>
+          <h2 id="menu-title" tabindex="-1" autofocus data-i18n="menu">Menu</h2>
           <button type="button" id="menu-close" data-i18n="close">Close</button>
         </header>
         <div id="menu-info"></div>
@@ -102,12 +103,12 @@
     </dialog>
 
     <dialog id="dlg-promo" aria-labelledby="promo-title">
-      <h2 id="promo-title" data-i18n="promote">Promote to</h2>
+      <h2 id="promo-title" tabindex="-1" autofocus data-i18n="promote">Promote to</h2>
       <div id="promo-options"></div>
     </dialog>
 
     <dialog id="dlg-confirm" aria-labelledby="confirm-title">
-      <h2 id="confirm-title">Confirm</h2>
+      <h2 id="confirm-title" tabindex="-1" autofocus>Confirm</h2>
       <p id="confirm-text"></p>
       <div class="actions">
         <button type="button" class="primary" id="confirm-yes"></button>
@@ -117,7 +118,7 @@
 
     <dialog id="dlg-result" aria-labelledby="result-title">
       <div id="result-icon"></div>
-      <h2 id="result-title">Result</h2>
+      <h2 id="result-title" tabindex="-1" autofocus>Result</h2>
       <p id="result-text"></p>
       <div class="actions">
         <button type="button" class="primary" id="result-again" data-i18n="again">Play again</button>
@@ -128,7 +129,7 @@
 
     <dialog id="dlg-rules" aria-labelledby="rules-title">
       <header>
-        <h2 id="rules-title" data-i18n="rules">Rules</h2>
+        <h2 id="rules-title" tabindex="-1" autofocus data-i18n="rules">Rules</h2>
         <button type="button" id="rules-close" data-i18n="close">Close</button>
       </header>
       <div id="rules-body"></div>
