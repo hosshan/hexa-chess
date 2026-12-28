@@ -461,6 +461,8 @@ legend {
 }
 :is(#menu-info, .narrow) #moves li {
   display: flex;
+  /* 手数が増えても縮めず、横に流す */
+  flex: none;
   gap: 6px;
 }
 :is(#menu-info, .narrow) #moves .now {

@@ -61,6 +61,22 @@ function promotionLine(): string[] {
   }
 }
 
+/** 100 手まで終わらない対局 */
+function longLine(): string[] {
+  for (let seed = 1; ; seed++) {
+    const random = rng(seed);
+    const pos = Position.initial(OFFICIAL);
+    const ids: string[] = [];
+    while (!pos.outcome().over) {
+      if (ids.length === 100) return ids;
+      const all = pos.legal();
+      const m = all[Math.floor(random() * all.length)]!;
+      ids.push(moveId(m));
+      pos.make(m);
+    }
+  }
+}
+
 const tests: Record<string, (p: Page) => Promise<void>> = {
   'AI戦: 自分が指すとAIが応じ、待った・ヒント・最初からが効く': async (p) => {
     await p.click('#btn-start');
@@ -308,6 +324,32 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
     await p.click('#btn-new');
     await until('設定画面', () => p.isVisible('#btn-start'));
     assert(await p.isVisible('#stage #btn-lang'));
+  },
+  '長い対局でも棋譜が重ならず、最後の手が見える': async (p) => {
+    const moves = longLine();
+    // 手どうしが重ならず、最後の手が棋譜の枠の中に見えている(最後の手の背景は左に 6px 広い)
+    const readable = () =>
+      p.evaluate(`(() => {
+        const list = document.querySelector('#moves');
+        const box = list.getBoundingClientRect();
+        const r = [...list.querySelectorAll('span')].filter((e) => e.textContent).map((e) => e.getBoundingClientRect());
+        const apart = r.every((a, i) => !i || a.right <= r[i - 1].left + 1 || a.left >= r[i - 1].right - 7 || a.top >= r[i - 1].bottom - 1);
+        const now = list.querySelector('.now').getBoundingClientRect();
+        return r.length > 100 && apart && now.left >= box.left - 7 && now.right <= box.right + 1 && now.top >= box.top - 1 && now.bottom <= box.bottom + 1;
+      })()`);
+    await load(p, moves);
+    await until('PC', readable, 3000);
+    // 盤の下に出る縦長、メニューに出る低い画面、横向き
+    for (const [width, height] of [
+      [393, 852],
+      [380, 531],
+      [852, 393],
+    ] as const) {
+      await p.setViewportSize({ width, height });
+      if (height === 531) await p.click('#btn-menu');
+      await until(`${width}×${height}`, readable, 3000);
+      if (height === 531) await p.click('#menu-close');
+    }
   },
   'ダイアログを開いても、ボタンに枠線が出ない': async (p) => {
     // キーボードを使った後は枠線が出る条件になる。iPhone は指だけでもこの条件になる

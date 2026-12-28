@@ -156,8 +156,7 @@ function drawPanel() {
       .join('')}</li>`;
   const list = $('moves');
   list.innerHTML = rows || `<li><span class="empty">${t.emptyMoves}</span></li>`;
-  list.scrollTop = list.scrollHeight;
-  list.scrollLeft = list.scrollWidth;
+  showLatest();
   $<HTMLButtonElement>('btn-undo').disabled =
     !n || game.config.mode === 'watch' || (game.config.mode === 'ai' && n === 1 && game.human === 1);
   $<HTMLButtonElement>('btn-hint').disabled = !myTurn() || hinting;
@@ -368,6 +367,12 @@ function mountView(want3d: boolean) {
   draw();
 }
 
+/** 棋譜の最後の手を見せる。縦に並ぶ配置と横に流す配置の両方に効く */
+function showLatest() {
+  const list = $('moves');
+  list.scrollTo(list.scrollWidth, list.scrollHeight);
+}
+
 // --- スマホの配置。対局中は盤を最大にし、よく使うもの以外をメニューへ移す ---
 // 条件は style.css の @media と揃える
 const NARROW = matchMedia('(max-width: 760px) and (max-aspect-ratio: 5/4)');
@@ -390,12 +395,14 @@ function arrange() {
     $('stage').append($('btn-lang'), $('view-tools'));
     dialog('dlg-menu').close();
   }
+  // 置き直すと棋譜の位置が先頭に戻る
+  showLatest();
 }
 function wireMenu() {
   const d = dialog('dlg-menu');
   $('btn-menu').onclick = () => {
     d.showModal();
-    $('moves').scrollLeft = $('moves').scrollWidth;
+    showLatest();
   };
   // 選んだ操作より先に閉じる。確認画面や盤の変化がメニューに隠れないようにするため
   d.addEventListener(
@@ -407,6 +414,8 @@ function wireMenu() {
     true,
   );
   addEventListener('resize', arrange);
+  // フォントが後から届くと文字の幅が変わり、棋譜の位置がずれる
+  document.fonts?.addEventListener('loadingdone', showLatest);
 }
 
 /** 言語を変える。対局も設定フォームの選択もそのまま残す */
