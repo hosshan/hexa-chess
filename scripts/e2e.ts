@@ -208,6 +208,14 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
   },
   '設定画面の盤は指で動かず、描画がヘッダーの下で切れない': async (p) => {
     await p.setViewportSize({ width: 380, height: 640 });
+    // 画面の大きさを変えた直後は、まだ描き直していないことがある
+    const rects = () =>
+      p.evaluate(`['#stage', '#board canvas'].map((s) => {
+        const r = document.querySelector(s).getBoundingClientRect();
+        return [r.left, r.top, r.right, r.bottom].map(Math.round).join();
+      })`);
+    const same = async () => new Set(await rects()).size === 1;
+    await until('設定画面の描画範囲', same, 3000);
     const f6 = () =>
       p.evaluate("JSON.stringify(['a1', 'f11', 'l6'].map((c) => __hexa.screen(c).map(Math.round)))");
     const before = await f6();
@@ -217,13 +225,6 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
     await p.mouse.up();
     await p.mouse.wheel(0, -500);
     assert.equal(await f6(), before);
-    const rects = () =>
-      p.evaluate(`['#stage', '#board canvas'].map((s) => {
-        const r = document.querySelector(s).getBoundingClientRect();
-        return [r.left, r.top, r.right, r.bottom].map(Math.round).join();
-      })`);
-    const same = async () => new Set(await rects()).size === 1;
-    await until('設定画面の描画範囲', same, 3000);
     await p.click('#btn-start');
     await until('対局中の描画範囲', same, 3000);
     // 盤の奥の角が、手番の表示より下にある
@@ -274,6 +275,40 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
       server.closeAllConnections();
     }
   },
+  'スマホの対局中は盤が幅いっぱいになり、ほかの操作はメニューにある': async (p) => {
+    // iPhone のブラウザで、上下のバーを除いた大きさ
+    await p.setViewportSize({ width: 380, height: 531 });
+    await p.click('#btn-start');
+    await click(p, 'e4');
+    await click(p, 'e5');
+    await until('AIの返事', async () => (await state(p)).moves.length === 2);
+    assert(!(await p.isVisible('#btn-resign')), '投了はメニューの中');
+    // メニューから選ぶと閉じて、すぐ盤に反映される
+    await p.click('#btn-menu');
+    await p.click('#btn-view');
+    assert(!(await p.isVisible('#dlg-menu')));
+    const width =
+      "(() => { const r = document.querySelector('.board2d').getBoundingClientRect(); return Math.min(r.width, (r.height * 438) / 504); })()";
+    assert((await p.evaluate(width)) > 360, '盤が画面の幅いっぱい');
+    await p.click('#btn-undo');
+    assert.equal((await state(p)).moves.length, 0);
+    // 言語を変えてもメニューは開いたまま
+    await p.click('#btn-menu');
+    await p.click('#btn-lang');
+    assert(await p.isVisible('#dlg-menu'));
+    assert.equal(await p.textContent('#menu-title'), 'メニュー');
+    // 画面を広げると、いつもの配置に戻る
+    await p.setViewportSize({ width: 1200, height: 800 });
+    await until('PCの配置', () => p.isVisible('#stage #btn-lang'));
+    assert(!(await p.isVisible('#dlg-menu')) && !(await p.isVisible('#btn-menu')));
+    assert(await p.isVisible('#play #btn-resign'));
+    // スマホに戻し、メニューから新しい対局へ
+    await p.setViewportSize({ width: 380, height: 531 });
+    await p.click('#btn-menu');
+    await p.click('#btn-new');
+    await until('設定画面', () => p.isVisible('#btn-start'));
+    assert(await p.isVisible('#stage #btn-lang'));
+  },
   幅360pxでも横にはみ出さない: async (p) => {
     await p.setViewportSize({ width: 360, height: 700 });
     // 画面全体と、文言が入る部品の中の両方を見る
@@ -288,9 +323,16 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
       await until(`設定の横幅(${l})`, fits, 3000);
       await p.click('#btn-start');
       await until(`対局の横幅(${l})`, fits, 3000);
+      await p.click('#btn-menu');
+      await until(`メニューの横幅(${l})`, fits, 3000);
       await p.click('#btn-rules');
       await until(`ルールの横幅(${l})`, fits, 3000);
     }
+    // 小さいスマホの横向き
+    await p.setViewportSize({ width: 667, height: 375 });
+    await p.goto(`${url}?lang=ja`);
+    await p.click('#btn-start');
+    await until('横向きの対局の横幅', fits, 3000);
   },
 };
 

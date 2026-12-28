@@ -236,6 +236,7 @@ function start(g: Game) {
   $('play').hidden = false;
   $('btn-pause').hidden = g.config.mode !== 'watch';
   $('btn-hint').hidden = $('btn-undo').hidden = g.config.mode === 'watch';
+  arrange();
   view.setAttract(false);
   draw();
   save();
@@ -256,6 +257,7 @@ function toSetup() {
   $('btn-resume').hidden = !canResume;
   $('btn-resume').onclick = () => saved && start(saved);
   game = new Game(DEFAULT_CONFIG);
+  arrange();
   view.setAttract(true);
   draw();
 }
@@ -366,6 +368,47 @@ function mountView(want3d: boolean) {
   draw();
 }
 
+// --- スマホの配置。対局中は盤を最大にし、よく使うもの以外をメニューへ移す ---
+// 条件は style.css の @media と揃える
+const NARROW = matchMedia('(max-width: 760px) and (max-aspect-ratio: 5/4)');
+const SHORT = matchMedia('(max-height: 500px) and (min-aspect-ratio: 5/4)');
+function arrange() {
+  const compact = playing && (NARROW.matches || SHORT.matches);
+  // 盤は幅の約 1.15 倍の高さで幅いっぱいになる。残りに対局者と棋譜が入るなら下に出す
+  const roomy = !NARROW.matches || innerHeight >= innerWidth * 1.15 + 190;
+  $('play').className = NARROW.matches ? 'narrow' : '';
+  const info = [$('side-top'), $('moves'), $('side-bottom')];
+  const quick = [$('btn-undo'), $('btn-hint'), $('btn-pause')];
+  if (compact && !roomy) $('menu-info').append(...info);
+  else $('play').prepend(...info);
+  if (compact) {
+    $('bar').prepend(...quick);
+    $('menu-body').append($('view-tools'), $('actions'), $('btn-lang'));
+  } else {
+    $('actions').prepend(...quick);
+    $('play').append($('actions'));
+    $('stage').append($('btn-lang'), $('view-tools'));
+    dialog('dlg-menu').close();
+  }
+}
+function wireMenu() {
+  const d = dialog('dlg-menu');
+  $('btn-menu').onclick = () => {
+    d.showModal();
+    $('moves').scrollLeft = $('moves').scrollWidth;
+  };
+  // 選んだ操作より先に閉じる。確認画面や盤の変化がメニューに隠れないようにするため
+  d.addEventListener(
+    'click',
+    (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (e.target === d || (b && b.id !== 'btn-lang')) d.close();
+    },
+    true,
+  );
+  addEventListener('resize', arrange);
+}
+
 /** 言語を変える。対局も設定フォームの選択もそのまま残す */
 function switchLang() {
   setLang(lang === 'en' ? 'ja' : 'en');
@@ -395,6 +438,7 @@ function localize() {
 function wire() {
   $('setup').addEventListener('change', syncSetup);
   $('btn-lang').onclick = switchLang;
+  wireMenu();
   $('setup').addEventListener('submit', (e) => {
     e.preventDefault();
     const c = readSetup();
