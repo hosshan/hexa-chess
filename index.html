@@ -72,7 +72,7 @@
           <div class="side" id="side-top"></div>
           <ol id="moves" aria-label="Move list" data-i18n-label="moves"></ol>
           <div class="side" id="side-bottom"></div>
-          <div class="grid-actions">
+          <div class="grid-actions" id="actions">
             <button type="button" id="btn-undo" data-i18n="undo">Undo</button>
             <button type="button" id="btn-hint" data-i18n="hint">Hint</button>
             <button type="button" id="btn-pause" hidden>Pause</button>
@@ -80,9 +80,26 @@
             <button type="button" id="btn-reset" data-i18n="reset">Restart</button>
             <button type="button" id="btn-new" data-i18n="newGame">New game</button>
           </div>
+          <!-- スマホの対局中だけ使う。待ったなどのボタンは main.ts の arrange() がここへ移す -->
+          <div id="bar">
+            <button type="button" id="btn-menu" aria-haspopup="dialog">
+              <svg viewBox="0 0 18 14" aria-hidden="true"><path d="M0 1.5h18M0 7h18M0 12.5h18" /></svg>
+              <span data-i18n="menu">Menu</span>
+            </button>
+          </div>
         </div>
       </section>
     </main>
+
+    <dialog id="dlg-menu" aria-labelledby="menu-title">
+      <div id="menu-body">
+        <header>
+          <h2 id="menu-title" data-i18n="menu">Menu</h2>
+          <button type="button" id="menu-close" data-i18n="close">Close</button>
+        </header>
+        <div id="menu-info"></div>
+      </div>
+    </dialog>
 
     <dialog id="dlg-promo" aria-labelledby="promo-title">
       <h2 id="promo-title" data-i18n="promote">Promote to</h2>
