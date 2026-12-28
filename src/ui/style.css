@@ -184,6 +184,10 @@ button.tool:hover:not([aria-pressed="true"]) {
 .tool:focus-visible {
   outline-color: var(--yellow);
 }
+/* ダイアログの見出しは、読み上げの始点として受けるだけで操作できない */
+dialog h2:focus {
+  outline: none;
+}
 
 #panel {
   background: var(--slab);
@@ -457,6 +461,8 @@ legend {
 }
 :is(#menu-info, .narrow) #moves li {
   display: flex;
+  /* 手数が増えても縮めず、横に流す */
+  flex: none;
   gap: 6px;
 }
 :is(#menu-info, .narrow) #moves .now {
