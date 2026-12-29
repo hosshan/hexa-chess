@@ -141,6 +141,8 @@ function drawPanel() {
   ] as const) {
     const lead = sum[c]! - sum[c ^ 1]!;
     $(id).className = `side${pos.turn === c && !end ? ' turn' : ''}`;
+    if (pos.turn === c && !end) $(id).setAttribute('aria-current', 'true');
+    else $(id).removeAttribute('aria-current');
     $(id).innerHTML =
       `${iconSvg(6, c)}<strong>${who(c)}</strong><div class="taken" aria-label="${t.captured(taken[c]!.length)}">${taken[
         c
@@ -622,6 +624,22 @@ function registerOffline() {
   }
 }
 
+/**
+ * iPhone Duo の外側の画面は幅 466pt だが、ページには 382pt しか渡されず、右の 84pt に時計などが出る。
+ * その帯を白くするとき(style.css の .edge-strip)は、時計が濃い色になるよう明るい背景だと伝える。
+ */
+function fitEdgeStrip() {
+  const gap = screen.width - document.documentElement.clientWidth;
+  const strip = matchMedia('(pointer: coarse) and (orientation: portrait)').matches && gap >= 80 && gap <= 90;
+  document.documentElement.classList.toggle('edge-strip', strip);
+  const meta = (name: string, value: string) =>
+    document.querySelector(`meta[name="${name}"]`)?.setAttribute('content', value);
+  meta('theme-color', strip ? '#f3f6f1' : '#1d6a6b');
+  meta('apple-mobile-web-app-status-bar-style', strip ? 'default' : 'black-translucent');
+}
+
+fitEdgeStrip();
+addEventListener('resize', fitEdgeStrip);
 registerOffline();
 if (hot?.ready) hot.ready(boot);
 else boot(hot?.data);
