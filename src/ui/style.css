@@ -40,6 +40,11 @@ body {
     sans-serif;
   overflow: hidden;
 }
+/* iPhone Duo の外側の画面。右端の時計の帯は iOS がページの背景色で塗るので、操作欄と同じ白にする */
+.edge-strip,
+.edge-strip body {
+  background: var(--slab);
+}
 [hidden] {
   display: none !important;
 }
@@ -59,6 +64,8 @@ p {
   grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 380px);
   /* ホーム画面から開くと画面の端まで使うので、ノッチの分を避ける */
   padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  /* 避けた分は、左を盤、右を操作欄とつながる色にする */
+  background: linear-gradient(90deg, var(--ground) 50%, var(--slab) 50%);
 }
 #stage {
   position: relative;
@@ -285,14 +292,21 @@ legend {
   grid-template-columns: 40px minmax(0, 1fr);
   column-gap: 10px;
   align-items: center;
-  padding: 8px 12px;
-  background: #dfeae5;
-  --cut: 10px;
-  clip-path: var(--chamfer);
+  padding: 8px 4px;
+  color: var(--soft);
 }
+/* 手番は六角形の印と文字の濃さで示す。面を塗って角を落とすとボタンに見える */
 .side.turn {
-  background: var(--deep);
-  color: #fff;
+  color: var(--ink);
+}
+.side.turn strong::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 11px;
+  margin-right: 6px;
+  background: #0b7d78;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
 }
 .side > svg {
   width: 40px;
@@ -301,6 +315,10 @@ legend {
 }
 .side strong {
   line-height: 1.3;
+  font-weight: 400;
+}
+.side.turn strong {
+  font-weight: 700;
 }
 .side .taken {
   display: flex;
@@ -437,7 +455,7 @@ legend {
 }
 /* 狭い場所での対局者と棋譜。棋譜は横に流す 1 行にする */
 :is(#menu-info, .narrow) .side {
-  padding: 6px 8px;
+  padding: 6px 2px;
   grid-template-columns: 30px minmax(0, 1fr);
   align-content: start;
 }

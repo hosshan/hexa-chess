@@ -351,6 +351,27 @@ const tests: Record<string, (p: Page) => Promise<void>> = {
       if (height === 531) await p.click('#menu-close');
     }
   },
+  '右端に時計の帯がある画面では、帯が操作欄と同じ白になる': async (p) => {
+    const bg = () =>
+      p.evaluate(
+        `['body', '#panel'].map((s) => getComputedStyle(document.querySelector(s)).backgroundColor).join()`,
+      );
+    const white = 'rgb(243, 246, 241)';
+    assert.equal(await bg(), `rgb(29, 106, 107),${white}`, 'ふつうの画面では変えない');
+    const ctx = await browser.newContext({
+      viewport: { width: 382, height: 678 },
+      screen: { width: 466, height: 678 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const duo = await ctx.newPage();
+    await duo.route(/^https?:/, (r: Page) => r.abort());
+    await duo.goto(url);
+    await duo.waitForFunction('window.__hexa');
+    const seen = await duo.evaluate(`getComputedStyle(document.body).backgroundColor`);
+    await ctx.close();
+    assert.equal(seen, white);
+  },
   'ダイアログを開いても、ボタンに枠線が出ない': async (p) => {
     // キーボードを使った後は枠線が出る条件になる。iPhone は指だけでもこの条件になる
     await p.keyboard.press('Tab');
